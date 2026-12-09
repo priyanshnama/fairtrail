@@ -1,0 +1,53 @@
+# Fairtrail
+
+Shared expense ledger for separated co-parents: log child expenses, attach receipts, split by agreed percentage, keep a record neither parent can secretly change. Android first.
+
+Read before big changes: `docs/BRIEF.md` (idea), `docs/FEATURES.md` (scope), `docs/ARCHITECTURE.md` (locked decisions).
+
+## Repo layout
+
+- `app/` Flutter app (package `fairtrail`, org `app.ganax`)
+- `landing/` static landing page + Cloudflare Pages Functions (`functions/api/`), KV binding `FAIRTRAIL`
+- `supabase/migrations/` SQL schema, RLS, triggers
+- `docs/` brief, feature list, architecture
+
+## Hard rules
+
+- **Append-only ledger.** Never add UPDATE or DELETE for expenses/events, in code, SQL or RLS. Fixes are new `expense_corrected` events. State is derived by folding events; never store balances.
+- **Server timestamps only.** Never trust client time for events.
+- **Supabase is locked** as the backend. Do not introduce Firebase as a database.
+- **Wording:** never claim "court-approved" or "admissible" in UI, PDF or copy until the lawyer confirms.
+- **Logging is always free;** the invited parent never pays. Only PDF export is paywalled.
+- The app must work solo (other parent never joins).
+- V1 is online-only. Don't build offline sync. Respect the "Cut from V1" list in `docs/FEATURES.md`.
+
+## Architecture conventions (app/)
+
+- Feature-first: `features/<name>/{data,application,presentation}`.
+- `domain/` is pure Dart: no Flutter or Supabase imports. Fold and balance logic live here and need unit tests.
+- Riverpod for state, `go_router` for routing, `freezed` + `json_serializable` for models.
+- Atomic design in `core/design_system/{tokens,atoms,molecules,organisms}`. Dependencies point downward only (organism → molecule → atom → tokens); design system never imports `features/` or `domain/`. Organisms take data and callbacks, never providers or Supabase.
+- All colours, spacing and type come from tokens (seed colour `#0F4C4A`).
+- Only `data/` repositories talk to Supabase.
+
+## Commands
+
+```bash
+cd app && flutter pub get
+cd app && flutter analyze
+cd app && flutter test
+cd app && flutter run
+```
+
+Landing preview: `cd landing && npx wrangler pages dev . --kv FAIRTRAIL`
+
+## Deployment
+
+- `landing/` deploys automatically via Cloudflare Pages Git integration on push to `main` (root dir `landing`, no build command) at https://fairtrail.ganax.app. Do not add GitHub Actions for it.
+- The git repo uses SHA-1 object format. Don't recreate it with SHA-256; Cloudflare cannot clone those.
+
+## Working style
+
+- Commit only when asked. Commit messages end with the Co-Authored-By trailer.
+- Keep changes minimal and within the V1 scope; ask before adding features from "Later".
+- Never commit secrets (`.env*`, keystores, `google-services.json`); see `.gitignore`.
