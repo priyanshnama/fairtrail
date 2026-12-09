@@ -1,0 +1,47 @@
+import 'package:fairtrail/core/routing/app_router.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+void main() {
+  const loading = AsyncLoading<String?>();
+  const signedOut = AsyncData<String?>(null);
+  const signedIn = AsyncData<String?>('u1');
+  const noFamily = AsyncData<Object?>(null);
+  const hasFamily = AsyncData<Object?>('family');
+
+  String? go(AsyncValue<String?> auth, AsyncValue<dynamic> family, String at) =>
+      redirectFor(auth: auth, family: family, location: at);
+
+  test('auth still loading goes to loading screen', () {
+    expect(go(loading, noFamily, '/'), AppRoutes.loading);
+    expect(go(loading, noFamily, AppRoutes.loading), isNull);
+  });
+
+  test('signed out always goes to sign in', () {
+    expect(go(signedOut, noFamily, '/'), AppRoutes.auth);
+    expect(go(signedOut, noFamily, AppRoutes.familySetup), AppRoutes.auth);
+    expect(go(signedOut, noFamily, AppRoutes.auth), isNull);
+  });
+
+  test('signed in without a family goes to setup', () {
+    expect(go(signedIn, noFamily, AppRoutes.auth), AppRoutes.familySetup);
+    expect(go(signedIn, noFamily, '/'), AppRoutes.familySetup);
+    expect(go(signedIn, noFamily, AppRoutes.familySetup), isNull);
+  });
+
+  test('signed in with a family goes home and stays off entry screens', () {
+    expect(go(signedIn, hasFamily, AppRoutes.auth), AppRoutes.home);
+    expect(go(signedIn, hasFamily, AppRoutes.familySetup), AppRoutes.home);
+    expect(go(signedIn, hasFamily, AppRoutes.loading), AppRoutes.home);
+    expect(go(signedIn, hasFamily, AppRoutes.home), isNull);
+  });
+
+  test('family still loading waits on the loading screen', () {
+    expect(go(signedIn, const AsyncLoading<Object?>(), '/'), AppRoutes.loading);
+  });
+
+  test('family load error parks the user on the loading screen', () {
+    final err = AsyncError<Object?>('x', StackTrace.empty);
+    expect(go(signedIn, err, '/'), AppRoutes.loading);
+  });
+}

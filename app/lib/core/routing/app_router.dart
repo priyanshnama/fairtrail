@@ -1,0 +1,99 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../features/auth/application/auth_providers.dart';
+import '../../features/auth/presentation/auth_page.dart';
+import '../../features/family/application/family_providers.dart';
+import '../../features/family/presentation/family_setup_page.dart';
+import '../../features/home/presentation/home_page.dart';
+
+class AppRoutes {
+  const AppRoutes._();
+
+  static const loading = '/loading';
+  static const auth = '/auth';
+  static const familySetup = '/family/setup';
+  static const home = '/';
+}
+
+/// Where a user should be, given their auth and family state.
+/// Returns null when [location] is already right.
+@visibleForTesting
+String? redirectFor({
+  required AsyncValue<String?> auth,
+  required AsyncValue<dynamic> family,
+  required String location,
+}) {
+  String? goto(String target) => location == target ? null : target;
+
+  if (auth.isLoading && !auth.hasValue) return goto(AppRoutes.loading);
+  if (auth.value == null) return goto(AppRoutes.auth);
+
+  if (family.isLoading && !family.hasValue) return goto(AppRoutes.loading);
+  if (family.hasError) return goto(AppRoutes.loading);
+  if (family.value == null) return goto(AppRoutes.familySetup);
+
+  // Signed in with a family: keep the user off the entry screens.
+  if (location == AppRoutes.auth ||
+      location == AppRoutes.loading ||
+      location == AppRoutes.familySetup) {
+    return AppRoutes.home;
+  }
+  return null;
+}
+
+final routerProvider = Provider<GoRouter>((ref) {
+  final refresh = ValueNotifier<int>(0);
+  ref.listen(authUserIdProvider, (_, _) => refresh.value++);
+  ref.listen(familyProvider, (_, _) => refresh.value++);
+  ref.onDispose(refresh.dispose);
+
+  return GoRouter(
+    initialLocation: AppRoutes.loading,
+    refreshListenable: refresh,
+    redirect: (context, state) => redirectFor(
+      auth: ref.read(authUserIdProvider),
+      family: ref.read(familyProvider),
+      location: state.matchedLocation,
+    ),
+    routes: [
+      GoRoute(
+        path: AppRoutes.loading,
+        builder: (_, _) => const _LoadingPage(),
+      ),
+      GoRoute(path: AppRoutes.auth, builder: (_, _) => const AuthPage()),
+      GoRoute(
+        path: AppRoutes.familySetup,
+        builder: (_, _) => const FamilySetupPage(),
+      ),
+      GoRoute(path: AppRoutes.home, builder: (_, _) => const HomePage()),
+    ],
+  );
+});
+
+class _LoadingPage extends ConsumerWidget {
+  const _LoadingPage();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    // A failed family load parks the user here; offer a retry.
+    final failed = ref.watch(familyProvider).hasError;
+    return Scaffold(
+      body: Center(
+        child: failed
+            ? Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Text('Could not load your family.'),
+                  TextButton(
+                    onPressed: () => ref.invalidate(familyProvider),
+                    child: const Text('Try again'),
+                  ),
+                ],
+              )
+            : const CircularProgressIndicator(),
+      ),
+    );
+  }
+}

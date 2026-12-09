@@ -1,20 +1,30 @@
-import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
-void main() => runApp(const FairtrailApp());
+import 'core/config/app_config.dart';
+import 'core/design_system/tokens/app_theme.dart';
+import 'core/routing/app_router.dart';
 
-class FairtrailApp extends StatelessWidget {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await Supabase.initialize(
+    url: AppConfig.supabaseUrl,
+    publishableKey: AppConfig.supabaseKey,
+  );
+  runApp(const ProviderScope(child: FairtrailApp()));
+}
+
+class FairtrailApp extends ConsumerWidget {
   const FairtrailApp({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
+  Widget build(BuildContext context, WidgetRef ref) {
+    return MaterialApp.router(
       title: 'Fairtrail',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF0F4C4A)),
-        useMaterial3: true,
-      ),
-      home: const Scaffold(),
+      theme: AppTheme.light(),
+      routerConfig: ref.watch(routerProvider),
     );
   }
 }

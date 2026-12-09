@@ -39,6 +39,14 @@ cd app && flutter test
 cd app && flutter run
 ```
 
+Database migrations + ledger integrity tests (throwaway local Postgres, no Docker needed):
+
+```bash
+supabase/tests/run_local.sh
+```
+
+The hash recipe lives in two places that must stay identical: `supabase/migrations/*_events_ledger.sql` and `app/lib/domain/events/hash_chain.dart`. Change both together and update the test vectors.
+
 Landing preview: `cd landing && npx wrangler pages dev . --kv FAIRTRAIL`
 
 ## Deployment
