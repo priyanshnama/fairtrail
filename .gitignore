@@ -1,0 +1,36 @@
+# Animoria cache & staged cleanup
+.animoria/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+*.swp
+
+# Secrets and local env (never commit)
+.env
+.env.*
+!.env.example
+*.pem
+*.p12
+*.keystore
+*.jks
+key.properties
+google-services.json
+GoogleService-Info.plist
+**/service-account*.json
+
+# Cloudflare Pages / Wrangler (landing/)
+.wrangler/
+.dev.vars
+node_modules/
+
+# Supabase local state (when added)
+supabase/.branches/
+supabase/.temp/
+
+# Local scratch
+*.local
+tmp/
+
+# Flutter app: see app/.gitignore for build output and tooling files
