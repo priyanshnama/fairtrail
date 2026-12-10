@@ -38,14 +38,18 @@ class _FamilySetupPageState extends ConsumerState<FamilySetupPage> {
       _error = null;
     });
     try {
-      await ref.read(familyRepositoryProvider).createFamily(
+      await ref
+          .read(familyRepositoryProvider)
+          .createFamily(
             splitA: _yourShare,
             childNames: [for (final c in _children) c.text.trim()],
           );
       ref.invalidate(familyProvider);
     } catch (_) {
       if (mounted) {
-        setState(() => _error = 'Could not save. Check your connection and try again.');
+        setState(
+          () => _error = 'Could not save. Check your connection and try again.',
+        );
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -73,7 +77,8 @@ class _FamilySetupPageState extends ConsumerState<FamilySetupPage> {
                     ChildrenEditor(
                       controllers: _children,
                       onAdd: () => setState(
-                          () => _children.add(TextEditingController())),
+                        () => _children.add(TextEditingController()),
+                      ),
                       onRemove: (i) => setState(() {
                         _children.removeAt(i).dispose();
                       }),
@@ -95,8 +100,9 @@ class _FamilySetupPageState extends ConsumerState<FamilySetupPage> {
                       const SizedBox(height: AppSpacing.md),
                       Text(
                         _error!,
-                        style: theme.textTheme.bodyMedium
-                            ?.copyWith(color: AppColors.danger),
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: AppColors.danger,
+                        ),
                       ),
                     ],
                     const SizedBox(height: AppSpacing.lg),

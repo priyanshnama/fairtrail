@@ -10,83 +10,45 @@ import '../support/fakes.dart';
 
 Future<FakeAuthRepository> _pump(WidgetTester tester) async {
   final repo = FakeAuthRepository();
-  await tester.pumpWidget(ProviderScope(
-    overrides: [authRepositoryProvider.overrideWithValue(repo)],
-    child: MaterialApp(theme: AppTheme.light(), home: const AuthPage()),
-  ));
+  await tester.pumpWidget(
+    ProviderScope(
+      overrides: [authRepositoryProvider.overrideWithValue(repo)],
+      child: MaterialApp(theme: AppTheme.light(), home: const AuthPage()),
+    ),
+  );
   return repo;
 }
 
+final _button = find.widgetWithText(FilledButton, 'Continue with Google');
+
 void main() {
-  testWidgets('sign in sends trimmed email and password', (tester) async {
+  testWidgets('tapping the button starts Google sign-in', (tester) async {
     final repo = await _pump(tester);
-    await tester.enterText(find.widgetWithText(TextFormField, 'Email'), ' a@b.co ');
-    await tester.enterText(find.widgetWithText(TextFormField, 'Password'), 'secret123');
-    await tester.tap(find.widgetWithText(FilledButton, 'Sign in'));
+    await tester.tap(_button);
     await tester.pump();
-
-    expect(repo.signInCalls.single.email, 'a@b.co');
-    expect(repo.signInCalls.single.password, 'secret123');
+    expect(repo.googleCalls, 1);
   });
 
-  testWidgets('empty and invalid input is rejected before calling the server',
-      (tester) async {
+  testWidgets('shows the error when sign-in fails', (tester) async {
     final repo = await _pump(tester);
-    await tester.tap(find.widgetWithText(FilledButton, 'Sign in'));
+    repo.failWith = const AuthFailure(
+      'Google sign-in failed. Please try again.',
+    );
+    await tester.tap(_button);
     await tester.pump();
-    expect(find.text('Required'), findsNWidgets(2));
-
-    await tester.enterText(find.widgetWithText(TextFormField, 'Email'), 'nope');
-    await tester.enterText(find.widgetWithText(TextFormField, 'Password'), 'x');
-    await tester.tap(find.widgetWithText(FilledButton, 'Sign in'));
-    await tester.pump();
-    expect(find.text('Enter a valid email'), findsOneWidget);
-    expect(repo.signInCalls, isEmpty);
+    expect(
+      find.text('Google sign-in failed. Please try again.'),
+      findsOneWidget,
+    );
   });
 
-  testWidgets('shows the server error message', (tester) async {
+  testWidgets('dismissing the account picker shows no error', (tester) async {
     final repo = await _pump(tester);
-    repo.failWith = const AuthFailure('Invalid login credentials');
-    await tester.enterText(find.widgetWithText(TextFormField, 'Email'), 'a@b.co');
-    await tester.enterText(find.widgetWithText(TextFormField, 'Password'), 'wrongpass');
-    await tester.tap(find.widgetWithText(FilledButton, 'Sign in'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Invalid login credentials'), findsOneWidget);
-  });
-
-  testWidgets('sign up needs a name and an 8+ character password', (tester) async {
-    final repo = await _pump(tester);
-    await tester.tap(find.text('Create an account'));
+    repo.cancel = true;
+    await tester.tap(_button);
     await tester.pump();
-
-    await tester.enterText(find.widgetWithText(TextFormField, 'Your name'), 'Sam');
-    await tester.enterText(find.widgetWithText(TextFormField, 'Email'), 'a@b.co');
-    await tester.enterText(find.widgetWithText(TextFormField, 'Password'), 'short');
-    await tester.tap(find.widgetWithText(FilledButton, 'Create account'));
-    await tester.pump();
-    expect(find.text('Use at least 8 characters'), findsOneWidget);
-    expect(repo.signUpCalls, isEmpty);
-
-    await tester.enterText(find.widgetWithText(TextFormField, 'Password'), 'longenough');
-    await tester.tap(find.widgetWithText(FilledButton, 'Create account'));
-    await tester.pump();
-    expect(repo.signUpCalls.single.name, 'Sam');
-  });
-
-  testWidgets('email confirmation message returns the user to sign in',
-      (tester) async {
-    final repo = await _pump(tester);
-    repo.signUpResult = SignUpResult.needsEmailConfirmation;
-    await tester.tap(find.text('Create an account'));
-    await tester.pump();
-    await tester.enterText(find.widgetWithText(TextFormField, 'Your name'), 'Sam');
-    await tester.enterText(find.widgetWithText(TextFormField, 'Email'), 'a@b.co');
-    await tester.enterText(find.widgetWithText(TextFormField, 'Password'), 'longenough');
-    await tester.tap(find.widgetWithText(FilledButton, 'Create account'));
-    await tester.pumpAndSettle();
-
-    expect(find.textContaining('Check your email'), findsOneWidget);
-    expect(find.widgetWithText(FilledButton, 'Sign in'), findsOneWidget);
+    expect(repo.googleCalls, 1);
+    expect(find.textContaining('failed'), findsNothing);
+    expect(_button, findsOneWidget);
   });
 }

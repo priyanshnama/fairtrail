@@ -44,10 +44,10 @@ String computeEventHash(LedgerEvent e) {
 /// Result of checking a family's chain.
 class ChainVerification {
   const ChainVerification.valid(this.headHash)
-      : brokenAtSeq = null,
-        reason = null;
+    : brokenAtSeq = null,
+      reason = null;
   const ChainVerification.broken(this.brokenAtSeq, this.reason)
-      : headHash = null;
+    : headHash = null;
 
   /// Hash of the last event; print it on exports as an integrity reference.
   final String? headHash;
@@ -68,7 +68,9 @@ ChainVerification verifyChain(Iterable<LedgerEvent> events) {
   for (final e in sorted) {
     if (e.seq != expectedSeq) {
       return ChainVerification.broken(
-          e.seq, 'expected sequence $expectedSeq but found ${e.seq}');
+        e.seq,
+        'expected sequence $expectedSeq but found ${e.seq}',
+      );
     }
     if (e.prevHash != previous) {
       return ChainVerification.broken(e.seq, 'prev_hash does not match');

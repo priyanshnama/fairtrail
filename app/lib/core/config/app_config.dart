@@ -15,4 +15,11 @@ class AppConfig {
     'SUPABASE_KEY',
     defaultValue: 'sb_publishable_RbhBarDa5b7xB5AwIghbDg_LL0oPfoX',
   );
+
+  /// Google **Web** OAuth client id (the one registered with Supabase). The
+  /// Android account picker requests ID tokens for this audience. Public.
+  static const googleWebClientId = String.fromEnvironment(
+    'GOOGLE_WEB_CLIENT_ID',
+    defaultValue: '770072614009-8bl5lcdmbqlpoqk7f1i46csr2s3utkoh.apps.googleusercontent.com',
+  );
 }

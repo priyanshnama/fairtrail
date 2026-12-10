@@ -114,8 +114,8 @@ LedgerState foldLedger(Iterable<LedgerEvent> events) {
 
 class _Builder {
   _Builder(this.id, this.payerId, ExpenseVersion first, LedgerEvent created)
-      : versions = [first],
-        events = [created];
+    : versions = [first],
+      events = [created];
 
   final String id;
   final String payerId;
@@ -125,13 +125,13 @@ class _Builder {
   String? disputeReason;
 
   Expense build() => Expense(
-        id: id,
-        payerId: payerId,
-        versions: List.unmodifiable(versions),
-        status: status,
-        disputeReason: disputeReason,
-        events: List.unmodifiable(events),
-      );
+    id: id,
+    payerId: payerId,
+    versions: List.unmodifiable(versions),
+    status: status,
+    disputeReason: disputeReason,
+    events: List.unmodifiable(events),
+  );
 }
 
 /// Reads the expense fields from an event payload, or null if invalid.

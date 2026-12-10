@@ -33,9 +33,12 @@ class HomePage extends ConsumerWidget {
                 children: [
                   Text('Your family', style: theme.textTheme.titleLarge),
                   const SizedBox(height: AppSpacing.sm),
-                  Text('Children: ${family.children.map((c) => c.name).join(', ')}'),
                   Text(
-                      'Split: ${family.defaultSplitA}/${100 - family.defaultSplitA}'),
+                    'Children: ${family.children.map((c) => c.name).join(', ')}',
+                  ),
+                  Text(
+                    'Split: ${family.defaultSplitA}/${100 - family.defaultSplitA}',
+                  ),
                 ],
               ),
       ),

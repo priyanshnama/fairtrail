@@ -58,10 +58,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       location: state.matchedLocation,
     ),
     routes: [
-      GoRoute(
-        path: AppRoutes.loading,
-        builder: (_, _) => const _LoadingPage(),
-      ),
+      GoRoute(path: AppRoutes.loading, builder: (_, _) => const _LoadingPage()),
       GoRoute(path: AppRoutes.auth, builder: (_, _) => const AuthPage()),
       GoRoute(
         path: AppRoutes.familySetup,

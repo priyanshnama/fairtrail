@@ -1,13 +1,8 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:google_sign_in/google_sign_in.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-/// Outcome of a sign-up attempt.
-enum SignUpResult {
-  /// Signed in straight away.
-  signedIn,
-
-  /// The account exists but the user must confirm their email first.
-  needsEmailConfirmation,
-}
+import '../../../core/config/app_config.dart';
 
 /// A message safe to show to the user.
 class AuthFailure implements Exception {
@@ -22,13 +17,9 @@ abstract class AuthRepository {
   /// Emits the signed-in user's id (or null), starting with the current value.
   Stream<String?> userIdChanges();
 
-  Future<void> signIn({required String email, required String password});
-
-  Future<SignUpResult> signUp({
-    required String email,
-    required String password,
-    required String displayName,
-  });
+  /// Signs in with a Google account. Returns normally, without signing in, if
+  /// the user dismisses the account picker. Throws [AuthFailure] on errors.
+  Future<void> signInWithGoogle();
 
   Future<void> signOut();
 }
@@ -37,6 +28,10 @@ class SupabaseAuthRepository implements AuthRepository {
   SupabaseAuthRepository(this._client);
 
   final SupabaseClient _client;
+  Future<void>? _googleReady;
+
+  Future<void> _initGoogle() => _googleReady ??= GoogleSignIn.instance
+      .initialize(serverClientId: AppConfig.googleWebClientId);
 
   @override
   Stream<String?> userIdChanges() async* {
@@ -47,34 +42,39 @@ class SupabaseAuthRepository implements AuthRepository {
   }
 
   @override
-  Future<void> signIn({required String email, required String password}) async {
+  Future<void> signInWithGoogle() async {
     try {
-      await _client.auth.signInWithPassword(email: email, password: password);
-    } on AuthException catch (e) {
-      throw AuthFailure(e.message);
-    }
-  }
-
-  @override
-  Future<SignUpResult> signUp({
-    required String email,
-    required String password,
-    required String displayName,
-  }) async {
-    try {
-      final res = await _client.auth.signUp(
-        email: email,
-        password: password,
-        data: {'display_name': displayName},
+      if (kIsWeb) {
+        // The browser flow redirects away; the session arrives on return.
+        await _client.auth.signInWithOAuth(OAuthProvider.google);
+        return;
+      }
+      await _initGoogle();
+      final account = await GoogleSignIn.instance.authenticate();
+      final idToken = account.authentication.idToken;
+      if (idToken == null) {
+        throw const AuthFailure(
+          'Google did not return an ID token. Try again.',
+        );
+      }
+      await _client.auth.signInWithIdToken(
+        provider: OAuthProvider.google,
+        idToken: idToken,
       );
-      return res.session == null
-          ? SignUpResult.needsEmailConfirmation
-          : SignUpResult.signedIn;
+    } on GoogleSignInException catch (e) {
+      if (e.code == GoogleSignInExceptionCode.canceled) return;
+      throw const AuthFailure('Google sign-in failed. Please try again.');
     } on AuthException catch (e) {
       throw AuthFailure(e.message);
     }
   }
 
   @override
-  Future<void> signOut() => _client.auth.signOut();
+  Future<void> signOut() async {
+    if (!kIsWeb) {
+      await _initGoogle();
+      await GoogleSignIn.instance.signOut();
+    }
+    await _client.auth.signOut();
+  }
 }

@@ -42,35 +42,50 @@ class Ledger {
     int amount = 10000,
     int share = 50,
     String currency = 'USD',
-  }) =>
-      add(EventType.expenseCreated, payer,
-          payload: _details(amount: amount, share: share, currency: currency));
+  }) => add(
+    EventType.expenseCreated,
+    payer,
+    payload: _details(amount: amount, share: share, currency: currency),
+  );
 
-  LedgerEvent correct(LedgerEvent exp, String actor,
-          {int amount = 12000, int share = 50}) =>
-      add(EventType.expenseCorrected, actor,
-          ref: exp.id, payload: _details(amount: amount, share: share));
+  LedgerEvent correct(
+    LedgerEvent exp,
+    String actor, {
+    int amount = 12000,
+    int share = 50,
+  }) => add(
+    EventType.expenseCorrected,
+    actor,
+    ref: exp.id,
+    payload: _details(amount: amount, share: share),
+  );
 
   LedgerEvent approve(LedgerEvent exp, String actor) =>
       add(EventType.approved, actor, ref: exp.id);
 
-  LedgerEvent dispute(LedgerEvent exp, String actor, {Object? reason = 'wrong'}) =>
+  LedgerEvent dispute(
+    LedgerEvent exp,
+    String actor, {
+    Object? reason = 'wrong',
+  }) =>
       add(EventType.disputed, actor, ref: exp.id, payload: {'reason': reason});
 
   LedgerEvent pay(LedgerEvent exp, String actor) =>
       add(EventType.markedPaid, actor, ref: exp.id);
 }
 
-Map<String, Object?> _details(
-        {required int amount, required int share, String currency = 'USD'}) =>
-    {
-      'amount_minor': amount,
-      'currency': currency,
-      'date': '2026-12-01',
-      'child_id': 'c1',
-      'category': 'school',
-      'payer_share_percent': share,
-    };
+Map<String, Object?> _details({
+  required int amount,
+  required int share,
+  String currency = 'USD',
+}) => {
+  'amount_minor': amount,
+  'currency': currency,
+  'date': '2026-12-01',
+  'child_id': 'c1',
+  'category': 'school',
+  'payer_share_percent': share,
+};
 
 void main() {
   group('foldLedger', () {
@@ -110,8 +125,10 @@ void main() {
     test('other parent can approve', () {
       final l = Ledger();
       l.approve(l.expense(a), b);
-      expect(foldLedger(l.events).expenses.single.status,
-          ExpenseStatus.approved);
+      expect(
+        foldLedger(l.events).expenses.single.status,
+        ExpenseStatus.approved,
+      );
     });
 
     test('payer cannot approve their own expense', () {
@@ -143,19 +160,22 @@ void main() {
       expect(e.disputeReason, isNull);
     });
 
-    test('correction adds a version, keeps the original, resets to pending', () {
-      final l = Ledger();
-      final x = l.expense(a, amount: 10000);
-      l.approve(x, b);
-      l.correct(x, a, amount: 12000);
-      final e = foldLedger(l.events).expenses.single;
-      expect(e.versions.map((v) => v.amountMinor), [10000, 12000]);
-      expect(e.original.amountMinor, 10000);
-      expect(e.current.amountMinor, 12000);
-      expect(e.status, ExpenseStatus.pending);
-      expect(e.wasCorrected, isTrue);
-      expect(e.events, hasLength(3));
-    });
+    test(
+      'correction adds a version, keeps the original, resets to pending',
+      () {
+        final l = Ledger();
+        final x = l.expense(a, amount: 10000);
+        l.approve(x, b);
+        l.correct(x, a, amount: 12000);
+        final e = foldLedger(l.events).expenses.single;
+        expect(e.versions.map((v) => v.amountMinor), [10000, 12000]);
+        expect(e.original.amountMinor, 10000);
+        expect(e.current.amountMinor, 12000);
+        expect(e.status, ExpenseStatus.pending);
+        expect(e.wasCorrected, isTrue);
+        expect(e.events, hasLength(3));
+      },
+    );
 
     test('only the payer can correct', () {
       final l = Ledger();
@@ -181,8 +201,10 @@ void main() {
     test('payer cannot mark their own expense paid', () {
       final l = Ledger();
       l.pay(l.expense(a), a);
-      expect(foldLedger(l.events).expenses.single.status,
-          ExpenseStatus.pending);
+      expect(
+        foldLedger(l.events).expenses.single.status,
+        ExpenseStatus.pending,
+      );
     });
 
     test('events about unknown expenses are ignored', () {
@@ -196,8 +218,11 @@ void main() {
     test('invalid expense details are ignored', () {
       final l = Ledger();
       l.add(EventType.expenseCreated, a, payload: {'amount_minor': -5});
-      l.add(EventType.expenseCreated, a,
-          payload: _details(amount: 100, share: 150));
+      l.add(
+        EventType.expenseCreated,
+        a,
+        payload: _details(amount: 100, share: 150),
+      );
       final s = foldLedger(l.events);
       expect(s.expenses, isEmpty);
       expect(s.ignored, hasLength(2));
@@ -224,8 +249,14 @@ void main() {
 
     test('50/50', () => expect(share(10000, 50), 5000));
     test('60/40 payer bears 60', () => expect(share(10000, 60), 4000));
-    test('payer bears 100 means nothing owed', () => expect(share(10000, 100), 0));
-    test('payer bears 0 means other owes all', () => expect(share(10000, 0), 10000));
+    test(
+      'payer bears 100 means nothing owed',
+      () => expect(share(10000, 100), 0),
+    );
+    test(
+      'payer bears 0 means other owes all',
+      () => expect(share(10000, 0), 10000),
+    );
     test('rounds half up', () => expect(share(1, 50), 1)); // 0.5 -> 1
     test('rounds down below half', () => expect(share(1, 70), 0)); // 0.3 -> 0
   });

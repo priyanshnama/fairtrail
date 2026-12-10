@@ -39,10 +39,10 @@ class SupabaseFamilyRepository implements FamilyRepository {
     required int splitA,
     required List<String> childNames,
   }) async {
-    final id = await _client.rpc<String>('create_family', params: {
-      'split_a': splitA,
-      'child_names': childNames,
-    });
+    final id = await _client.rpc<String>(
+      'create_family',
+      params: {'split_a': splitA, 'child_names': childNames},
+    );
     return _load(id);
   }
 
@@ -50,7 +50,8 @@ class SupabaseFamilyRepository implements FamilyRepository {
     final row = await _client
         .from('families')
         .select(
-            'id, default_split_a, children(id, name, created_at), family_members(user_id, role)')
+          'id, default_split_a, children(id, name, created_at), family_members(user_id, role)',
+        )
         .eq('id', familyId)
         .order('created_at', referencedTable: 'children')
         .single();

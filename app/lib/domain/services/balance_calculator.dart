@@ -36,7 +36,8 @@ class Balance {
 /// Paid ones are settled. Disputed ones are held out in [Balance.disputedMinor].
 /// With two payers the amounts are netted against each other.
 List<Balance> computeBalances(Iterable<Expense> expenses) {
-  final owed = <String, Map<String, int>>{}; // currency -> payerId -> owed to payer
+  final owed =
+      <String, Map<String, int>>{}; // currency -> payerId -> owed to payer
   final disputed = <String, int>{};
 
   for (final x in expenses) {
@@ -56,38 +57,43 @@ List<Balance> computeBalances(Iterable<Expense> expenses) {
   }
 
   final currencies = owed.keys.toList()..sort();
-  return [
-    for (final c in currencies) _balanceFor(c, owed[c]!, disputed[c]!),
-  ];
+  return [for (final c in currencies) _balanceFor(c, owed[c]!, disputed[c]!)];
 }
 
-Balance _balanceFor(String currency, Map<String, int> owedToPayer, int disputedMinor) {
+Balance _balanceFor(
+  String currency,
+  Map<String, int> owedToPayer,
+  int disputedMinor,
+) {
   Balance settled() => Balance(
-      currency: currency,
-      creditorId: null,
-      debtorId: null,
-      amountMinor: 0,
-      disputedMinor: disputedMinor);
+    currency: currency,
+    creditorId: null,
+    debtorId: null,
+    amountMinor: 0,
+    disputedMinor: disputedMinor,
+  );
 
   final entries = owedToPayer.entries.where((e) => e.value > 0).toList();
   if (entries.isEmpty) return settled();
 
   if (entries.length == 1) {
     return Balance(
-        currency: currency,
-        creditorId: entries.first.key,
-        debtorId: null,
-        amountMinor: entries.first.value,
-        disputedMinor: disputedMinor);
+      currency: currency,
+      creditorId: entries.first.key,
+      debtorId: null,
+      amountMinor: entries.first.value,
+      disputedMinor: disputedMinor,
+    );
   }
 
   entries.sort((a, b) => b.value.compareTo(a.value));
   final net = entries[0].value - entries[1].value;
   if (net == 0) return settled();
   return Balance(
-      currency: currency,
-      creditorId: entries[0].key,
-      debtorId: entries[1].key,
-      amountMinor: net,
-      disputedMinor: disputedMinor);
+    currency: currency,
+    creditorId: entries[0].key,
+    debtorId: entries[1].key,
+    amountMinor: net,
+    disputedMinor: disputedMinor,
+  );
 }

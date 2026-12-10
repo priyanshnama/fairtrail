@@ -12,7 +12,7 @@ enum EventType {
   final String wire;
 
   static EventType fromWire(String value) => EventType.values.firstWhere(
-        (t) => t.wire == value,
-        orElse: () => throw FormatException('Unknown event type: $value'),
-      );
+    (t) => t.wire == value,
+    orElse: () => throw FormatException('Unknown event type: $value'),
+  );
 }

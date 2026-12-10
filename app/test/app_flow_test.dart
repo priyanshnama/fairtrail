@@ -12,17 +12,22 @@ import 'support/fakes.dart';
 
 void main() {
   Future<void> pumpApp(
-      WidgetTester tester, FakeAuthRepository auth, FakeFamilyRepository fam) async {
+    WidgetTester tester,
+    FakeAuthRepository auth,
+    FakeFamilyRepository fam,
+  ) async {
     tester.view.physicalSize = const Size(800, 1600);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    await tester.pumpWidget(ProviderScope(
-      overrides: [
-        authRepositoryProvider.overrideWithValue(auth),
-        familyRepositoryProvider.overrideWithValue(fam),
-      ],
-      child: const FairtrailApp(),
-    ));
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          authRepositoryProvider.overrideWithValue(auth),
+          familyRepositoryProvider.overrideWithValue(fam),
+        ],
+        child: const FairtrailApp(),
+      ),
+    );
     await tester.pumpAndSettle();
   }
 
@@ -31,18 +36,19 @@ void main() {
     expect(find.byType(AuthPage), findsOneWidget);
   });
 
-  testWidgets('new user goes sign in -> family setup -> home', (tester) async {
+  testWidgets('new user goes Google sign in -> family setup -> home', (tester) async {
     final auth = FakeAuthRepository();
     final fam = FakeFamilyRepository();
     await pumpApp(tester, auth, fam);
 
-    await tester.enterText(find.widgetWithText(TextFormField, 'Email'), 'a@b.co');
-    await tester.enterText(find.widgetWithText(TextFormField, 'Password'), 'secret123');
-    await tester.tap(find.widgetWithText(FilledButton, 'Sign in'));
+    await tester.tap(find.widgetWithText(FilledButton, 'Continue with Google'));
     await tester.pumpAndSettle();
     expect(find.byType(FamilySetupPage), findsOneWidget);
 
-    await tester.enterText(find.widgetWithText(TextFormField, "Child's name"), 'Ava');
+    await tester.enterText(
+      find.widgetWithText(TextFormField, "Child's name"),
+      'Ava',
+    );
     await tester.tap(find.widgetWithText(FilledButton, 'Continue'));
     await tester.pumpAndSettle();
 
@@ -50,8 +56,9 @@ void main() {
     expect(find.textContaining('Ava'), findsOneWidget);
   });
 
-  testWidgets('returning user with a family opens straight on home',
-      (tester) async {
+  testWidgets('returning user with a family opens straight on home', (
+    tester,
+  ) async {
     final fam = FakeFamilyRepository();
     await fam.createFamily(splitA: 60, childNames: ['Ava']);
     await pumpApp(tester, FakeAuthRepository(userId: 'user-1'), fam);
