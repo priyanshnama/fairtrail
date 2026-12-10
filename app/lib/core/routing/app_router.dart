@@ -18,8 +18,8 @@ import '../../features/invite/presentation/join_page.dart';
 import '../../features/recurring/presentation/new_recurring_page.dart';
 import '../../features/recurring/presentation/recurring_list_page.dart';
 import '../../domain/services/recurring_schedule.dart';
+import '../../features/profile/presentation/profile_page.dart';
 import '../../features/search/presentation/search_page.dart';
-import '../../features/settings/presentation/settings_page.dart';
 
 class AppRoutes {
   const AppRoutes._();
@@ -36,7 +36,7 @@ class AppRoutes {
   static const recurring = '/recurring';
   static const newRecurring = '/recurring/new';
   static const search = '/search';
-  static const settings = '/settings';
+  static const profile = '/profile';
 
   /// Debug-only design-system gallery.
   static const designGallery = '/dev/design';
@@ -127,10 +127,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (_, _) => const NewRecurringPage(),
       ),
       GoRoute(path: AppRoutes.search, builder: (_, _) => const SearchPage()),
-      GoRoute(
-        path: AppRoutes.settings,
-        builder: (_, _) => const SettingsPage(),
-      ),
+      GoRoute(path: AppRoutes.profile, builder: (_, _) => const ProfilePage()),
       if (kDebugMode)
         GoRoute(
           path: AppRoutes.designGallery,

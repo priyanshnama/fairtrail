@@ -1,6 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'core/config/app_config.dart';
@@ -12,8 +11,6 @@ import 'features/billing/data/play_billing_store.dart';
 import 'features/export/application/export_access.dart';
 import 'features/recurring/application/recurring_providers.dart';
 import 'features/recurring/data/reminder_scheduler.dart';
-import 'features/settings/application/theme_mode_controller.dart';
-import 'features/settings/data/theme_mode_store.dart';
 import 'features/notifications/application/notifications_controller.dart';
 import 'features/notifications/data/push_service.dart';
 
@@ -23,14 +20,10 @@ Future<void> main() async {
     url: AppConfig.supabaseUrl,
     publishableKey: AppConfig.supabaseKey,
   );
-  final prefs = await SharedPreferences.getInstance();
   final push = await FcmPushService.tryCreate();
   runApp(
     ProviderScope(
       overrides: [
-        themeModeStoreProvider.overrideWithValue(
-          SharedPreferencesThemeModeStore(prefs),
-        ),
         billingStoreProvider.overrideWithValue(PlayBillingStore()),
         reminderSchedulerProvider.overrideWithValue(
           LocalNotificationsReminderScheduler(),
@@ -53,8 +46,7 @@ class FairtrailApp extends ConsumerWidget {
       title: 'Fairtrail',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light(),
-      darkTheme: AppTheme.dark(),
-      themeMode: ref.watch(themeModeProvider),
+      themeMode: ThemeMode.light,
       routerConfig: ref.watch(routerProvider),
     );
   }

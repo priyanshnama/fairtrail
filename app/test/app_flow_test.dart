@@ -78,7 +78,9 @@ void main() {
     await fam.createFamily(splitA: 50, childNames: ['Ava']);
     await pumpApp(tester, FakeAuthRepository(userId: 'user-1'), fam);
 
-    await tester.tap(find.byTooltip('Sign out'));
+    await tester.tap(find.text('Profile'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Sign out'));
     await tester.pumpAndSettle();
     expect(find.byType(AuthPage), findsOneWidget);
   });

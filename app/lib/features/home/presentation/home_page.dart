@@ -14,13 +14,11 @@ import '../../../core/routing/app_router.dart';
 import '../../../domain/models/expense.dart';
 import '../../../domain/models/family.dart';
 import '../../../domain/services/money.dart';
-import '../../auth/application/auth_providers.dart';
 import '../../balance/presentation/balance_section.dart';
 import '../../expenses/application/expense_providers.dart';
 import '../../export/presentation/export_pdf_action.dart';
 import '../../family/application/family_providers.dart';
 import '../../invite/presentation/invite_section.dart';
-import '../../notifications/application/notifications_controller.dart';
 import '../../notifications/presentation/notifications_banner.dart';
 import '../../recurring/presentation/recurring_section.dart';
 
@@ -45,19 +43,16 @@ class HomePage extends ConsumerWidget {
           : AppBottomBar(
               items: const [
                 BottomBarItem(icon: Icons.home_rounded, label: 'Home'),
-                BottomBarItem(icon: Icons.event_repeat, label: 'Recurring'),
                 BottomBarItem(icon: Icons.search, label: 'Search'),
-                BottomBarItem(icon: Icons.settings_outlined, label: 'Settings'),
+                BottomBarItem(icon: Icons.person_outline, label: 'Profile'),
               ],
               currentIndex: 0,
               onSelected: (i) {
                 switch (i) {
                   case 1:
-                    context.push(AppRoutes.recurring);
-                  case 2:
                     context.push(AppRoutes.search);
-                  case 3:
-                    context.push(AppRoutes.settings);
+                  case 2:
+                    context.push(AppRoutes.profile);
                 }
               },
               onAdd: () => context.push(AppRoutes.addExpense),
@@ -212,56 +207,7 @@ class _Header extends ConsumerWidget {
             ],
           ),
         ),
-        _RoundIconButton(
-          tooltip: 'Settings',
-          icon: Icons.settings_outlined,
-          onTap: () => context.push(AppRoutes.settings),
-        ),
-        const SizedBox(width: AppSpacing.sm),
-        _RoundIconButton(
-          tooltip: 'Sign out',
-          icon: Icons.logout,
-          onTap: () async {
-            await ref
-                .read(notificationsControllerProvider.notifier)
-                .unregisterThisDevice();
-            await ref.read(authRepositoryProvider).signOut();
-          },
-        ),
       ],
-    );
-  }
-}
-
-class _RoundIconButton extends StatelessWidget {
-  const _RoundIconButton({
-    required this.tooltip,
-    required this.icon,
-    required this.onTap,
-  });
-
-  final String tooltip;
-  final IconData icon;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = context.palette;
-    return Tooltip(
-      message: tooltip,
-      child: Material(
-        color: p.card,
-        shape: CircleBorder(side: BorderSide(color: p.hairline)),
-        child: InkWell(
-          customBorder: const CircleBorder(),
-          onTap: onTap,
-          child: SizedBox(
-            width: 44,
-            height: 44,
-            child: Icon(icon, size: 20, color: p.ink),
-          ),
-        ),
-      ),
     );
   }
 }

@@ -77,7 +77,7 @@ void main() {
     });
   }
 
-  testWidgets('bottom bar opens search and settings', (tester) async {
+  testWidgets('bottom bar opens search', (tester) async {
     await pumpHome(tester, dark: false);
     await tester.tap(
       find.descendant(
@@ -87,5 +87,25 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.byType(HomePage), findsNothing);
+  });
+
+  testWidgets('profile page lists settings and ends with sign out', (
+    tester,
+  ) async {
+    await pumpHome(tester, dark: false);
+    await tester.tap(
+      find.descendant(
+        of: find.byType(AppBottomBar),
+        matching: find.text('Profile'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Settings'), findsOneWidget);
+    final signOut = tester.getTopLeft(find.text('Sign out')).dy;
+    expect(signOut, greaterThan(tester.getTopLeft(find.text('Settings')).dy));
+    expect(
+      signOut,
+      greaterThan(tester.getTopLeft(find.text('Recurring expenses')).dy),
+    );
   });
 }
