@@ -9,6 +9,8 @@ import '../../expenses/application/expense_providers.dart';
 /// ledger. Never stored: it recomputes whenever the ledger is refetched.
 final balanceSummaryProvider = Provider<AsyncValue<BalanceSummary>>((ref) {
   final myId = ref.watch(authUserIdProvider).value;
+  // Without a viewer id every creditor would read as "someone else", so wait.
+  if (myId == null) return const AsyncLoading();
   return ref
       .watch(ledgerStateProvider)
       .whenData(
