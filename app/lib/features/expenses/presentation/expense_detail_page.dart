@@ -3,9 +3,11 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/design_system/organisms/event_trail.dart';
+import '../../../core/design_system/organisms/expense_actions.dart';
 import '../../../core/design_system/tokens/app_tokens.dart';
 import '../../../core/routing/app_router.dart';
 import '../../../domain/events/event_type.dart';
+import '../../../domain/events/expense_payload.dart';
 import '../../../domain/models/expense.dart';
 import '../../../domain/models/expense_category.dart';
 import '../../../domain/models/family.dart';
@@ -84,7 +86,7 @@ class ExpenseDetailPage extends ConsumerWidget {
   }
 }
 
-class _Body extends ConsumerWidget {
+class _Body extends ConsumerStatefulWidget {
   const _Body({
     required this.expense,
     required this.family,
@@ -96,8 +98,83 @@ class _Body extends ConsumerWidget {
   final String userId;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_Body> createState() => _BodyState();
+}
+
+class _BodyState extends ConsumerState<_Body> {
+  bool _busy = false;
+  String? _error;
+
+  Expense get expense => widget.expense;
+  Family get family => widget.family;
+  String get userId => widget.userId;
+
+  /// Appends a response event. The ledger is only ever added to.
+  Future<void> _respond(EventType type, String payload) async {
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await ref
+          .read(ledgerRepositoryProvider)
+          .appendEvent(
+            familyId: family.id,
+            actorId: userId,
+            type: type,
+            refEventId: expense.id,
+            payload: payload,
+          );
+      ref.invalidate(ledgerStateProvider);
+    } catch (_) {
+      if (mounted) {
+        setState(() => _error = 'Could not save. Please try again.');
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _dispute() async {
+    final reason = await showDialog<String>(
+      context: context,
+      builder: (_) => const _DisputeDialog(),
+    );
+    if (reason != null) {
+      await _respond(EventType.disputed, buildDisputePayload(reason));
+    }
+  }
+
+  Future<void> _markPaid() async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Mark as paid?'),
+        content: const Text(
+          'This is recorded permanently and the expense can no longer be '
+          'changed.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Mark paid'),
+          ),
+        ],
+      ),
+    );
+    if (ok == true) await _respond(EventType.markedPaid, buildEmptyPayload());
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    // Only the other parent responds, and nothing changes once paid.
+    final canRespond =
+        expense.payerId != userId && expense.status != ExpenseStatus.paid;
     final v = expense.current;
     final receipt = v.receiptPath;
     return ListView(
@@ -120,6 +197,29 @@ class _Body extends ConsumerWidget {
             style: theme.textTheme.bodySmall,
           ),
         ],
+        if (canRespond) ...[
+          const SizedBox(height: AppSpacing.md),
+          ExpenseActions(
+            busy: _busy,
+            onApprove: expense.status == ExpenseStatus.approved
+                ? null
+                : () => _respond(EventType.approved, buildEmptyPayload()),
+            onDispute: expense.status == ExpenseStatus.disputed
+                ? null
+                : _dispute,
+            onMarkPaid: _markPaid,
+          ),
+        ],
+        if (_error != null)
+          Padding(
+            padding: const EdgeInsets.only(top: AppSpacing.sm),
+            child: Text(
+              _error!,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: AppColors.danger,
+              ),
+            ),
+          ),
         const SizedBox(height: AppSpacing.lg),
         Text('Receipt', style: theme.textTheme.titleMedium),
         const SizedBox(height: AppSpacing.sm),
@@ -260,4 +360,45 @@ class ReceiptDialog extends ConsumerWidget {
       ),
     );
   }
+}
+
+class _DisputeDialog extends StatefulWidget {
+  const _DisputeDialog();
+
+  @override
+  State<_DisputeDialog> createState() => _DisputeDialogState();
+}
+
+class _DisputeDialogState extends State<_DisputeDialog> {
+  final _reason = TextEditingController();
+
+  @override
+  void dispose() {
+    _reason.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: const Text('Dispute this expense'),
+    content: TextField(
+      controller: _reason,
+      autofocus: true,
+      maxLines: 3,
+      onChanged: (_) => setState(() {}),
+      decoration: const InputDecoration(labelText: 'Reason (required)'),
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.pop(context),
+        child: const Text('Cancel'),
+      ),
+      FilledButton(
+        onPressed: _reason.text.trim().isEmpty
+            ? null
+            : () => Navigator.pop(context, _reason.text),
+        child: const Text('Send dispute'),
+      ),
+    ],
+  );
 }

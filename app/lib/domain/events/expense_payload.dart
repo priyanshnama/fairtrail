@@ -37,3 +37,11 @@ String buildExpensePayload({
     'receipt_sha256': ?receiptHash,
   });
 }
+
+/// Payload for `approved` and `marked_paid`: no fields, the event type and
+/// `ref_event_id` say everything.
+String buildEmptyPayload() => canonicalJson(<String, Object?>{});
+
+/// Payload for `disputed`. The reason is required and kept verbatim (trimmed).
+String buildDisputePayload(String reason) =>
+    canonicalJson({'reason': reason.trim()});

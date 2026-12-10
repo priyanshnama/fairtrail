@@ -121,4 +121,9 @@ void main() {
     expect(ExpenseCategory.fromWire('school'), ExpenseCategory.school);
     expect(ExpenseCategory.fromWire('spaceship'), ExpenseCategory.other);
   });
+
+  test('approve and paid payloads are empty; dispute keeps the reason', () {
+    expect(buildEmptyPayload(), '{}');
+    expect(buildDisputePayload('  too high '), '{"reason":"too high"}');
+  });
 }
