@@ -17,7 +17,7 @@ Decisions here are locked unless marked open. Scope comes from [BRIEF.md](BRIEF.
 | Connectivity | Online-only for V1 (no offline queue) |
 | Corrections | A correction is a new event and returns to pending approval |
 | PDF | Generated on-device with the `pdf` package for V1 |
-| Billing | RevenueCat (single export plus Pro subscription) |
+| Billing | Google Play Billing via `in_app_purchase` behind `BillingStore` (single export consumable plus Pro subscriptions). Entitlement is read from Play on the client; see `docs/plans/2026-12-10-paywall.md` |
 | Push / crash reporting | Later. Firebase (FCM, Crashlytics) may be added alongside Supabase, not as a database. |
 
 ### Why Supabase over Firebase
