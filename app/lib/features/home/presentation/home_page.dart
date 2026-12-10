@@ -11,6 +11,7 @@ import '../../../domain/models/family.dart';
 import '../../../domain/services/money.dart';
 import '../../auth/application/auth_providers.dart';
 import '../../expenses/application/expense_providers.dart';
+import '../../export/presentation/export_pdf_action.dart';
 import '../../family/application/family_providers.dart';
 
 /// Home: the family's expenses, newest first, with a button to log another.
@@ -28,6 +29,7 @@ class HomePage extends ConsumerWidget {
       appBar: AppBar(
         title: const Text('Fairtrail'),
         actions: [
+          if (family != null) const ExportPdfAction(),
           IconButton(
             tooltip: 'Sign out',
             onPressed: () => ref.read(authRepositoryProvider).signOut(),
