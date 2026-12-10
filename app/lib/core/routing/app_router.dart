@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../features/auth/application/auth_providers.dart';
 import '../../features/auth/presentation/auth_page.dart';
+import '../../features/billing/presentation/paywall_page.dart';
 import '../../features/expenses/presentation/add_expense_page.dart';
 import '../../features/family/application/family_providers.dart';
 import '../../features/family/presentation/family_setup_page.dart';
@@ -17,6 +18,7 @@ class AppRoutes {
   static const familySetup = '/family/setup';
   static const home = '/';
   static const addExpense = '/expenses/new';
+  static const paywall = '/paywall';
 }
 
 /// Where a user should be, given their auth and family state.
@@ -71,6 +73,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: AppRoutes.addExpense,
         builder: (_, _) => const AddExpensePage(),
       ),
+      GoRoute(path: AppRoutes.paywall, builder: (_, _) => const PaywallPage()),
     ],
   );
 });
