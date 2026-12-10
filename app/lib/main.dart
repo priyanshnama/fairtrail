@@ -5,6 +5,10 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'core/config/app_config.dart';
 import 'core/design_system/tokens/app_theme.dart';
 import 'core/routing/app_router.dart';
+import 'features/billing/application/billing_controller.dart';
+import 'features/billing/application/play_billing_export_access.dart';
+import 'features/billing/data/play_billing_store.dart';
+import 'features/export/application/export_access.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -12,7 +16,15 @@ Future<void> main() async {
     url: AppConfig.supabaseUrl,
     publishableKey: AppConfig.supabaseKey,
   );
-  runApp(const ProviderScope(child: FairtrailApp()));
+  runApp(
+    ProviderScope(
+      overrides: [
+        billingStoreProvider.overrideWithValue(PlayBillingStore()),
+        exportAccessProvider.overrideWith(playBillingExportAccessFactory),
+      ],
+      child: const FairtrailApp(),
+    ),
+  );
 }
 
 class FairtrailApp extends ConsumerWidget {
