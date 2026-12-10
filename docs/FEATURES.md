@@ -50,7 +50,7 @@ Guiding rules from the brief:
 
 ## Later
 
-- [ ] Full history search (listed as a Pro benefit; basic version may need to ship with V1 Pro)
+- [x] Full history search (text, child, category, status, date, payer; matches corrected values; free for now, one switch in `search_access.dart` makes it Pro)
 - [ ] Notifications (new expense, approval, dispute)
 - [ ] Multiple currencies
 - [ ] Custom categories

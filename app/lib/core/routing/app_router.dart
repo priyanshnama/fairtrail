@@ -12,6 +12,7 @@ import '../../features/family/application/family_providers.dart';
 import '../../features/family/presentation/family_setup_page.dart';
 import '../../features/home/presentation/home_page.dart';
 import '../../features/invite/presentation/join_page.dart';
+import '../../features/search/presentation/search_page.dart';
 
 class AppRoutes {
   const AppRoutes._();
@@ -25,6 +26,7 @@ class AppRoutes {
   static String expenseDetail(String id) => '/expenses/$id';
   static String correctExpense(String id) => '/expenses/$id/correct';
   static const paywall = '/paywall';
+  static const search = '/search';
 }
 
 /// Where a user should be, given their auth and family state.
@@ -102,6 +104,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         ],
       ),
       GoRoute(path: AppRoutes.paywall, builder: (_, _) => const PaywallPage()),
+      GoRoute(path: AppRoutes.search, builder: (_, _) => const SearchPage()),
     ],
   );
 });
