@@ -1,3 +1,4 @@
+import 'package:fairtrail/core/design_system/atoms/pill_button.dart';
 import 'package:fairtrail/domain/models/family.dart';
 import 'package:fairtrail/domain/services/invite_link.dart';
 import 'package:fairtrail/features/auth/application/auth_providers.dart';
@@ -113,7 +114,7 @@ void main() {
       expect(find.byType(JoinPage), findsOneWidget);
     }
 
-    final joinButton = find.widgetWithText(FilledButton, 'Join family');
+    final joinButton = find.widgetWithText(PillButton, 'Join family');
     final field = find.widgetWithText(TextFormField, 'Invite link or code');
 
     testWidgets('pasting a link joins the family and opens home', (

@@ -1,3 +1,4 @@
+import 'package:fairtrail/core/design_system/atoms/pill_button.dart';
 import 'package:fairtrail/core/design_system/organisms/split_picker.dart';
 import 'package:fairtrail/core/design_system/tokens/app_theme.dart';
 import 'package:fairtrail/features/family/application/family_providers.dart';
@@ -28,7 +29,7 @@ Future<FakeFamilyRepository> _pump(WidgetTester tester) async {
 void main() {
   testWidgets('needs at least one named child', (tester) async {
     final repo = await _pump(tester);
-    await tester.tap(find.widgetWithText(FilledButton, 'Continue'));
+    await tester.tap(find.widgetWithText(PillButton, 'Continue'));
     await tester.pump();
     expect(find.text('Required'), findsOneWidget);
     expect(repo.createCalls, isEmpty);
@@ -50,7 +51,7 @@ void main() {
     );
     await tester.tap(find.text('60/40'));
     await tester.pump();
-    await tester.tap(find.widgetWithText(FilledButton, 'Continue'));
+    await tester.tap(find.widgetWithText(PillButton, 'Continue'));
     await tester.pumpAndSettle();
 
     expect(repo.createCalls.single.splitA, 60);
@@ -67,7 +68,7 @@ void main() {
     await tester.pump();
     await tester.tap(find.byTooltip('Remove').last);
     await tester.pump();
-    await tester.tap(find.widgetWithText(FilledButton, 'Continue'));
+    await tester.tap(find.widgetWithText(PillButton, 'Continue'));
     await tester.pumpAndSettle();
 
     expect(repo.createCalls.single.names, ['Ava']);
@@ -80,7 +81,7 @@ void main() {
       find.widgetWithText(TextFormField, "Child's name"),
       'Ava',
     );
-    await tester.tap(find.widgetWithText(FilledButton, 'Continue'));
+    await tester.tap(find.widgetWithText(PillButton, 'Continue'));
     await tester.pumpAndSettle();
     expect(find.textContaining('Could not save'), findsOneWidget);
   });

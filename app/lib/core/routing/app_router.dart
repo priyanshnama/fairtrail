@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../design_system/gallery/design_gallery_page.dart';
+import '../../features/auth/presentation/splash_view.dart';
 import '../../features/auth/application/auth_providers.dart';
 import '../../features/auth/presentation/auth_page.dart';
 import '../../features/expenses/application/expense_providers.dart';
@@ -163,21 +164,9 @@ class _LoadingPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     // A failed family load parks the user here; offer a retry.
     final failed = ref.watch(familyProvider).hasError;
-    return Scaffold(
-      body: Center(
-        child: failed
-            ? Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Text('Could not load your family.'),
-                  TextButton(
-                    onPressed: () => ref.invalidate(familyProvider),
-                    child: const Text('Try again'),
-                  ),
-                ],
-              )
-            : const CircularProgressIndicator(),
-      ),
+    return SplashView(
+      failed: failed,
+      onRetry: () => ref.invalidate(familyProvider),
     );
   }
 }

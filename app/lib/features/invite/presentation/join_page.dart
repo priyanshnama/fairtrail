@@ -2,8 +2,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/design_system/atoms/app_button.dart';
+import '../../../core/design_system/atoms/pill_button.dart';
 import '../../../core/design_system/atoms/app_text_field.dart';
+import '../../../core/design_system/molecules/inline_error.dart';
+import '../../../core/design_system/molecules/onboarding_hero.dart';
 import '../../../core/design_system/tokens/app_tokens.dart';
 import '../../../core/routing/app_router.dart';
 import '../../../domain/services/invite_link.dart';
@@ -58,58 +60,62 @@ class _JoinPageState extends ConsumerState<JoinPage> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final p = context.palette;
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Join a family'),
-        leading: BackButton(onPressed: () => context.go(AppRoutes.familySetup)),
-      ),
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(AppSpacing.lg),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 480),
-              child: Form(
-                key: _form,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Text(
-                      'Paste the invite link or code the other parent sent '
-                      'you. Joining is free.',
-                      style: theme.textTheme.bodyLarge,
-                    ),
-                    const SizedBox(height: AppSpacing.lg),
-                    AppTextField(
-                      controller: _input,
-                      label: 'Invite link or code',
-                      validator: (v) => parseInviteToken(v ?? '') == null
-                          ? 'That does not look like an invite'
-                          : null,
-                      textInputAction: TextInputAction.done,
-                      onSubmitted: (_) => _join(),
-                    ),
-                    if (_error != null) ...[
-                      const SizedBox(height: AppSpacing.md),
-                      Text(
-                        _error!,
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: theme.colorScheme.error,
-                        ),
-                      ),
-                    ],
-                    const SizedBox(height: AppSpacing.lg),
-                    AppButton(
-                      label: 'Join family',
-                      busy: _busy,
-                      onPressed: _join,
-                    ),
-                  ],
+      body: SingleChildScrollView(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            OnboardingHero(
+              title: 'Join a family',
+              subtitle:
+                  'Paste the invite link or code the other parent sent you. '
+                  'Joining is free.',
+              leading: Align(
+                alignment: Alignment.centerLeft,
+                child: BackButton(
+                  color: p.onBrand,
+                  onPressed: () => context.go(AppRoutes.familySetup),
                 ),
               ),
             ),
-          ),
+            Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 480),
+                child: Padding(
+                  padding: const EdgeInsets.all(AppSpacing.gutter),
+                  child: Form(
+                    key: _form,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        const SizedBox(height: AppSpacing.sm),
+                        AppTextField(
+                          controller: _input,
+                          label: 'Invite link or code',
+                          validator: (v) => parseInviteToken(v ?? '') == null
+                              ? 'That does not look like an invite'
+                              : null,
+                          textInputAction: TextInputAction.done,
+                          onSubmitted: (_) => _join(),
+                        ),
+                        if (_error != null) ...[
+                          const SizedBox(height: AppSpacing.md),
+                          InlineError(_error!),
+                        ],
+                        const SizedBox(height: AppSpacing.lg),
+                        PillButton(
+                          label: 'Join family',
+                          busy: _busy,
+                          onPressed: _join,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );

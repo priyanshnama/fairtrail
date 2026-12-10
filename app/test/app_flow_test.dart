@@ -1,3 +1,4 @@
+import 'package:fairtrail/core/design_system/atoms/pill_button.dart';
 import 'package:fairtrail/main.dart';
 import 'package:fairtrail/features/auth/application/auth_providers.dart';
 import 'package:fairtrail/features/expenses/application/expense_providers.dart';
@@ -55,7 +56,7 @@ void main() {
       find.widgetWithText(TextFormField, "Child's name"),
       'Ava',
     );
-    await tester.tap(find.widgetWithText(FilledButton, 'Continue'));
+    await tester.tap(find.widgetWithText(PillButton, 'Continue'));
     await tester.pumpAndSettle();
 
     expect(find.byType(HomePage), findsOneWidget);

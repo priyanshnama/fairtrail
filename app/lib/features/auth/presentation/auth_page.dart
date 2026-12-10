@@ -2,7 +2,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/design_system/atoms/google_sign_in_button.dart';
+import '../../../core/design_system/molecules/inline_error.dart';
+import '../../../core/design_system/molecules/onboarding_hero.dart';
 import '../../../core/design_system/tokens/app_tokens.dart';
+import '../../../core/design_system/tokens/app_typography.dart';
 import '../application/auth_providers.dart';
 import '../data/auth_repository.dart';
 
@@ -35,39 +38,46 @@ class _AuthPageState extends ConsumerState<AuthPage> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final p = context.palette;
     return Scaffold(
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(AppSpacing.lg),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 420),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text('Fairtrail', style: theme.textTheme.headlineLarge),
-                  const SizedBox(height: AppSpacing.xs),
-                  Text(
-                    'A shared record of child expenses that neither parent can '
-                    'quietly change.',
-                    style: theme.textTheme.bodyLarge,
-                  ),
-                  const SizedBox(height: AppSpacing.xl),
-                  if (_error != null) ...[
-                    Text(
-                      _error!,
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: theme.colorScheme.error,
+      body: SingleChildScrollView(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const OnboardingHero(
+              large: true,
+              title: 'Keep a fair, shared record of child expenses.',
+              subtitle:
+                  'Log costs, attach receipts and split them the way you '
+                  'agreed. Nothing gets quietly changed.',
+            ),
+            Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 420),
+                child: Padding(
+                  padding: const EdgeInsets.all(AppSpacing.gutter),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const SizedBox(height: AppSpacing.md),
+                      if (_error != null) ...[
+                        InlineError(_error!),
+                        const SizedBox(height: AppSpacing.md),
+                      ],
+                      GoogleSignInButton(busy: _busy, onPressed: _signIn),
+                      const SizedBox(height: AppSpacing.md),
+                      Text(
+                        'Free to use. We only use your Google account to sign '
+                        'you in, and we never post anything.',
+                        textAlign: TextAlign.center,
+                        style: AppText.caption.copyWith(color: p.muted),
                       ),
-                    ),
-                    const SizedBox(height: AppSpacing.md),
-                  ],
-                  GoogleSignInButton(busy: _busy, onPressed: _signIn),
-                ],
+                    ],
+                  ),
+                ),
               ),
             ),
-          ),
+          ],
         ),
       ),
     );

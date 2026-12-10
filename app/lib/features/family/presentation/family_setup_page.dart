@@ -2,10 +2,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/design_system/atoms/app_button.dart';
+import '../../../core/design_system/atoms/pill_button.dart';
+import '../../../core/design_system/molecules/inline_error.dart';
+import '../../../core/design_system/molecules/onboarding_hero.dart';
 import '../../../core/design_system/organisms/children_editor.dart';
 import '../../../core/design_system/organisms/split_picker.dart';
 import '../../../core/design_system/tokens/app_tokens.dart';
+import '../../../core/design_system/tokens/app_typography.dart';
 import '../../../core/routing/app_router.dart';
 import '../application/family_providers.dart';
 
@@ -60,72 +63,115 @@ class _FamilySetupPageState extends ConsumerState<FamilySetupPage> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final p = context.palette;
     return Scaffold(
-      appBar: AppBar(title: const Text('Set up your family')),
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(AppSpacing.lg),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 480),
-              child: Form(
-                key: _form,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Text('Children', style: theme.textTheme.titleMedium),
-                    const SizedBox(height: AppSpacing.sm),
-                    ChildrenEditor(
-                      controllers: _children,
-                      onAdd: () => setState(
-                        () => _children.add(TextEditingController()),
-                      ),
-                      onRemove: (i) => setState(() {
-                        _children.removeAt(i).dispose();
-                      }),
-                    ),
-                    const SizedBox(height: AppSpacing.lg),
-                    Text('Agreed split', style: theme.textTheme.titleMedium),
-                    const SizedBox(height: AppSpacing.xs),
-                    Text(
-                      'Use the split from your agreement or court order. '
-                      'You can use a different split on a single expense.',
-                      style: theme.textTheme.bodySmall,
-                    ),
-                    const SizedBox(height: AppSpacing.sm),
-                    SplitPicker(
-                      yourShare: _yourShare,
-                      onChanged: (v) => setState(() => _yourShare = v),
-                    ),
-                    if (_error != null) ...[
-                      const SizedBox(height: AppSpacing.md),
-                      Text(
-                        _error!,
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: theme.colorScheme.error,
+      body: SingleChildScrollView(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const OnboardingHero(
+              title: "Let's set up your family",
+              subtitle:
+                  'Add your children and the split you agreed. It takes a '
+                  'minute.',
+            ),
+            Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 480),
+                child: Padding(
+                  padding: const EdgeInsets.all(AppSpacing.gutter),
+                  child: Form(
+                    key: _form,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        _Section(
+                          title: 'Children',
+                          child: ChildrenEditor(
+                            controllers: _children,
+                            onAdd: () => setState(
+                              () => _children.add(TextEditingController()),
+                            ),
+                            onRemove: (i) => setState(() {
+                              _children.removeAt(i).dispose();
+                            }),
+                          ),
                         ),
-                      ),
-                    ],
-                    const SizedBox(height: AppSpacing.lg),
-                    AppButton(
-                      label: 'Continue',
-                      busy: _busy,
-                      onPressed: _submit,
+                        const SizedBox(height: AppSpacing.md),
+                        _Section(
+                          title: 'Agreed split',
+                          hint:
+                              'Use the split from your agreement or court '
+                              'order. You can use a different split on a '
+                              'single expense.',
+                          child: SplitPicker(
+                            yourShare: _yourShare,
+                            onChanged: (v) => setState(() => _yourShare = v),
+                          ),
+                        ),
+                        if (_error != null) ...[
+                          const SizedBox(height: AppSpacing.md),
+                          InlineError(_error!),
+                        ],
+                        const SizedBox(height: AppSpacing.lg),
+                        PillButton(
+                          label: 'Continue',
+                          busy: _busy,
+                          onPressed: _submit,
+                        ),
+                        const SizedBox(height: AppSpacing.sm),
+                        Center(
+                          child: TextButton(
+                            style: TextButton.styleFrom(
+                              foregroundColor: p.brand,
+                            ),
+                            onPressed: _busy
+                                ? null
+                                : () => context.go(AppRoutes.join),
+                            child: const Text('The other parent invited me'),
+                          ),
+                        ),
+                      ],
                     ),
-                    const SizedBox(height: AppSpacing.sm),
-                    TextButton(
-                      onPressed: _busy
-                          ? null
-                          : () => context.go(AppRoutes.join),
-                      child: const Text('The other parent invited me'),
-                    ),
-                  ],
+                  ),
                 ),
               ),
             ),
-          ),
+          ],
         ),
+      ),
+    );
+  }
+}
+
+class _Section extends StatelessWidget {
+  const _Section({required this.title, required this.child, this.hint});
+
+  final String title;
+  final String? hint;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.md),
+      decoration: BoxDecoration(
+        color: p.card,
+        borderRadius: BorderRadius.circular(AppRadii.card),
+        border: Border.all(color: p.hairlineSoft),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(title, style: AppText.section.copyWith(color: p.ink)),
+          if (hint != null) ...[
+            const SizedBox(height: AppSpacing.xs),
+            Text(hint!, style: AppText.caption.copyWith(color: p.muted)),
+          ],
+          const SizedBox(height: AppSpacing.md),
+          child,
+        ],
       ),
     );
   }
