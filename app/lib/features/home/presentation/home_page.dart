@@ -31,6 +31,12 @@ class HomePage extends ConsumerWidget {
       appBar: AppBar(
         title: const Text('Fairtrail'),
         actions: [
+          if (family != null)
+            IconButton(
+              tooltip: 'Search history',
+              onPressed: () => context.push(AppRoutes.search),
+              icon: const Icon(Icons.search),
+            ),
           if (family != null) const ExportPdfAction(),
           IconButton(
             tooltip: 'Sign out',
