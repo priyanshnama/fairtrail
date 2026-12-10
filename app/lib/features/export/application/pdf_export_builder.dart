@@ -89,8 +89,7 @@ class _Labels {
   }
 }
 
-String _title(Expense e) =>
-    e.current.description ?? ExpenseCategory.fromWire(e.current.category).label;
+String _title(Expense e) => e.current.description ?? e.current.categoryName;
 
 // ---- pages ---------------------------------------------------------------
 
@@ -224,7 +223,7 @@ pw.MultiPage _expensePage(ExportData data, _Labels labels, Expense e) {
       _kv('Amount', formatAmount(v.amountMinor, v.currency)),
       _kv('Date', formatDate(v.date)),
       _kv('Child', labels.child(v.childId)),
-      _kv('Category', ExpenseCategory.fromWire(v.category).label),
+      _kv('Category', v.categoryName),
       _kv('Paid by', labels.parent(e.payerId)),
       _kv(
         'Split',
@@ -318,7 +317,12 @@ String _values(Map<String, dynamic> p) {
     if (amount is int && currency is String) formatAmount(amount, currency),
     if (p['date'] is String) 'date ${p['date']}',
     if (p['category'] is String)
-      ExpenseCategory.fromWire(p['category'] as String).label,
+      CategoryRef.resolve(
+        p['category'] as String,
+        label: p['category_label'] is String
+            ? p['category_label'] as String
+            : null,
+      ).label,
     if (p['payer_share_percent'] is int)
       'payer share ${p['payer_share_percent']}%',
     if (p['description'] is String && (p['description'] as String).isNotEmpty)

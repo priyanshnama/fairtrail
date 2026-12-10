@@ -4,7 +4,7 @@ Goal: a recurring template (what, amount, child, category, payer, split, weekly/
 
 ## Hard-rule constraints
 - **Nothing is auto-logged.** No timer, cron or Edge Function writes events. The only way a recurring expense enters the ledger is a person pressing Save in the add-expense form (server stamps the event time as always).
-- **Templates are append-only config**, not ledger events, in a new table `recurring_templates` (migration `20261210000006_recurring_templates.sql`): INSERT + SELECT only, `before update or delete` trigger refuses all changes (same pattern as `events`), table privileges revoke UPDATE/DELETE. Replacing or ending a template = a new row with the same `template_id`. The latest row (by server-assigned `seq`) wins; `ended = true` ends it.
+- **Templates are append-only config**, not ledger events, in a new table `recurring_templates` (migration `20261210000007_recurring_templates.sql`): INSERT + SELECT only, `before update or delete` trigger refuses all changes (same pattern as `events`), table privileges revoke UPDATE/DELETE. Replacing or ending a template = a new row with the same `template_id`. The latest row (by server-assigned `seq`) wins; `ended = true` ends it.
 - Why not an event type: `events.type` has a CHECK list and the fold/hash/PDF code treats every event as an expense action. Templates are not money facts, so they stay out of the hashed chain and the PDF. Cost: they are not hash-chained. Acceptable because a template alone never changes a balance.
 - `seq`, `created_at` are set by a BEFORE INSERT trigger (server time), `created_by = auth.uid()` enforced in RLS.
 - Works solo; logging stays free; no offline sync (templates fetched online, reminders scheduled from the last fetch).
@@ -32,7 +32,7 @@ Goal: a recurring template (what, amount, child, category, payer, split, weekly/
 - Notification text is neutral ("Expense due: School fees, Ava"), no amount on the lock screen.
 
 ## Owner actions
-Apply `supabase/migrations/20261210000006_recurring_templates.sql` to the live project by hand. Nothing else (no secrets, no Play Console change).
+Apply `supabase/migrations/20261210000007_recurring_templates.sql` to the live project by hand. Nothing else (no secrets, no Play Console change).
 
 ## Tests
 SQL (`supabase/tests/30_recurring.sql`): insert ok, family isolation, outsider blocked, spoofed `created_by` blocked, update/delete blocked (also as owner), server `seq`/`created_at`, replace + end rows, replacing someone else's/foreign-family template id blocked.

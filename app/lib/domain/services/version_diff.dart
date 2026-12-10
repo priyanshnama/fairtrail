@@ -21,7 +21,9 @@ List<ExpenseField> changedFields(
   if (before.currency != after.currency) ExpenseField.currency,
   if (before.date != after.date) ExpenseField.date,
   if (before.childId != after.childId) ExpenseField.child,
-  if (before.category != after.category) ExpenseField.category,
+  if (before.category != after.category ||
+      before.categoryName != after.categoryName)
+    ExpenseField.category,
   if (before.description != after.description) ExpenseField.description,
   if (before.payerSharePercent != after.payerSharePercent) ExpenseField.split,
   if (before.receiptPath != after.receiptPath) ExpenseField.receipt,

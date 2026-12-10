@@ -95,7 +95,7 @@ class _JoinPageState extends ConsumerState<JoinPage> {
                       Text(
                         _error!,
                         style: theme.textTheme.bodyMedium?.copyWith(
-                          color: AppColors.danger,
+                          color: theme.colorScheme.error,
                         ),
                       ),
                     ],

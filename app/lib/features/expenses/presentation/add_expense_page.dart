@@ -58,11 +58,14 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
   late String _currency =
       _start?.currency ?? _tpl?.currency ?? supportedCurrencies.first;
   late String? _childId = _start?.childId ?? _tpl?.childId;
-  late ExpenseCategory _category = _start != null
-      ? ExpenseCategory.fromWire(_start!.category)
+  late CategoryRef _category = _start != null
+      ? CategoryRef.resolve(_start!.category, label: _start!.categoryLabel)
       : _tpl != null
-      ? ExpenseCategory.fromWire(_tpl!.category)
-      : ExpenseCategory.school;
+      ? CategoryRef.resolve(_tpl!.category)
+      : CategoryRef.fixed(ExpenseCategory.school);
+
+  /// Categories created in this form, not yet used by any saved expense.
+  final _newCategories = <CategoryRef>[];
   // A recurring occurrence is dated on its due day, but never in the future.
   late DateTime _date =
       _start?.date ??
@@ -119,6 +122,37 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
     if (picked != null) setState(() => _date = picked);
   }
 
+  /// Fixed list, then the family's custom categories already in use, then any
+  /// created in this form.
+  List<CategoryRef> _categoryChoices() {
+    final used = ref.watch(ledgerStateProvider).value?.expenses ?? const [];
+    final custom = customCategoriesOf([
+      for (final e in used)
+        for (final v in e.versions)
+          (category: v.category, label: v.categoryLabel),
+      for (final c in _newCategories) (category: c.wire, label: c.label),
+      (category: _category.wire, label: _category.label),
+    ]);
+    return [
+      for (final c in ExpenseCategory.values) CategoryRef.fixed(c),
+      ...custom,
+    ];
+  }
+
+  Future<void> _addCategory() async {
+    final name = await showDialog<String>(
+      context: context,
+      builder: (_) => const _NewCategoryDialog(),
+    );
+    final c = name == null ? null : CategoryRef.custom(name);
+    if (c == null) return;
+    // Same slug as a fixed or existing category: just select it.
+    setState(() {
+      _newCategories.add(c);
+      _category = c;
+    });
+  }
+
   Future<void> _submit(Family family, String userId) async {
     if (!_form.currentState!.validate()) return;
     setState(() {
@@ -133,6 +167,7 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
         date: _date,
         childId: _childId ?? family.children.first.id,
         category: _category.wire,
+        categoryLabel: _category.isCustom ? _category.label : null,
         payerSharePercent: _share ?? _defaultShare(family, userId),
         description: _note.text,
         receiptHash: receipt == null ? null : receiptSha256(receipt.bytes),
@@ -254,12 +289,19 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
               Wrap(
                 spacing: AppSpacing.sm,
                 children: [
-                  for (final c in ExpenseCategory.values)
+                  for (final c in _categoryChoices())
                     ChoiceChip(
+                      key: Key('category-${c.wire}'),
                       label: Text(c.label),
-                      selected: _category == c,
+                      selected: _category.wire == c.wire,
                       onSelected: (_) => setState(() => _category = c),
                     ),
+                  ActionChip(
+                    key: const Key('add-category'),
+                    avatar: const Icon(Icons.add, size: 18),
+                    label: const Text('New category'),
+                    onPressed: _addCategory,
+                  ),
                 ],
               ),
               const SizedBox(height: AppSpacing.md),
@@ -303,7 +345,7 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
                 Text(
                   _error!,
                   style: theme.textTheme.bodyMedium?.copyWith(
-                    color: AppColors.danger,
+                    color: theme.colorScheme.error,
                   ),
                 ),
               ],
@@ -390,4 +432,45 @@ class _ReceiptField extends StatelessWidget {
       ],
     );
   }
+}
+
+class _NewCategoryDialog extends StatefulWidget {
+  const _NewCategoryDialog();
+
+  @override
+  State<_NewCategoryDialog> createState() => _NewCategoryDialogState();
+}
+
+class _NewCategoryDialogState extends State<_NewCategoryDialog> {
+  final _name = TextEditingController();
+
+  @override
+  void dispose() {
+    _name.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: const Text('New category'),
+    content: TextField(
+      key: const Key('new-category-name'),
+      controller: _name,
+      autofocus: true,
+      maxLength: CategoryRef.maxLabelLength,
+      textCapitalization: TextCapitalization.sentences,
+      decoration: const InputDecoration(labelText: 'Name'),
+      onSubmitted: (v) => Navigator.pop(context, v),
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.pop(context),
+        child: const Text('Cancel'),
+      ),
+      FilledButton(
+        onPressed: () => Navigator.pop(context, _name.text),
+        child: const Text('Add'),
+      ),
+    ],
+  );
 }

@@ -15,6 +15,8 @@ import '../../features/invite/presentation/join_page.dart';
 import '../../features/recurring/presentation/new_recurring_page.dart';
 import '../../features/recurring/presentation/recurring_list_page.dart';
 import '../../domain/services/recurring_schedule.dart';
+import '../../features/search/presentation/search_page.dart';
+import '../../features/settings/presentation/settings_page.dart';
 
 class AppRoutes {
   const AppRoutes._();
@@ -30,6 +32,8 @@ class AppRoutes {
   static const paywall = '/paywall';
   static const recurring = '/recurring';
   static const newRecurring = '/recurring/new';
+  static const search = '/search';
+  static const settings = '/settings';
 }
 
 /// Where a user should be, given their auth and family state.
@@ -115,6 +119,11 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.newRecurring,
         builder: (_, _) => const NewRecurringPage(),
+      ),
+      GoRoute(path: AppRoutes.search, builder: (_, _) => const SearchPage()),
+      GoRoute(
+        path: AppRoutes.settings,
+        builder: (_, _) => const SettingsPage(),
       ),
     ],
   );

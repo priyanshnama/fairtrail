@@ -6,7 +6,6 @@ import '../../../core/design_system/molecules/expense_row.dart';
 import '../../../core/design_system/tokens/app_tokens.dart';
 import '../../../core/routing/app_router.dart';
 import '../../../domain/models/expense.dart';
-import '../../../domain/models/expense_category.dart';
 import '../../../domain/models/family.dart';
 import '../../../domain/services/money.dart';
 import '../../auth/application/auth_providers.dart';
@@ -16,6 +15,8 @@ import '../../export/presentation/export_pdf_action.dart';
 import '../../family/application/family_providers.dart';
 import '../../invite/presentation/invite_section.dart';
 import '../../recurring/presentation/recurring_section.dart';
+import '../../notifications/application/notifications_controller.dart';
+import '../../notifications/presentation/notifications_banner.dart';
 
 /// Home: the family's expenses, newest first, with a button to log another.
 /// Balance, approvals and invites land here next.
@@ -32,10 +33,26 @@ class HomePage extends ConsumerWidget {
       appBar: AppBar(
         title: const Text('Fairtrail'),
         actions: [
+          if (family != null)
+            IconButton(
+              tooltip: 'Search history',
+              onPressed: () => context.push(AppRoutes.search),
+              icon: const Icon(Icons.search),
+            ),
           if (family != null) const ExportPdfAction(),
           IconButton(
+            tooltip: 'Settings',
+            onPressed: () => context.push(AppRoutes.settings),
+            icon: const Icon(Icons.settings_outlined),
+          ),
+          IconButton(
             tooltip: 'Sign out',
-            onPressed: () => ref.read(authRepositoryProvider).signOut(),
+            onPressed: () async {
+              await ref
+                  .read(notificationsControllerProvider.notifier)
+                  .unregisterThisDevice();
+              await ref.read(authRepositoryProvider).signOut();
+            },
             icon: const Icon(Icons.logout),
           ),
         ],
@@ -76,6 +93,7 @@ class HomePage extends ConsumerWidget {
                       ],
                     ),
                   ),
+                  const NotificationsBanner(),
                   const InviteSection(),
                   const BalanceSection(),
                   const RecurringSection(),
@@ -125,9 +143,7 @@ class HomePage extends ConsumerWidget {
     return [
       for (final e in expenses.reversed)
         ExpenseRow(
-          title:
-              e.current.description ??
-              ExpenseCategory.fromWire(e.current.category).label,
+          title: e.current.description ?? e.current.categoryName,
           subtitle:
               '${_childName(family, e.current.childId)} · '
               '${_formatDate(e.current.date)}',

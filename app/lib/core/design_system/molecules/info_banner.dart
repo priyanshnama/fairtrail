@@ -42,7 +42,7 @@ class InfoBanner extends StatelessWidget {
               Text(
                 error!,
                 style: theme.textTheme.bodyMedium?.copyWith(
-                  color: AppColors.danger,
+                  color: theme.colorScheme.error,
                 ),
               ),
             ],

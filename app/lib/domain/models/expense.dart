@@ -1,4 +1,5 @@
 import '../events/ledger_event.dart';
+import 'expense_category.dart';
 
 enum ExpenseStatus {
   /// Logged (or corrected) and waiting on the other parent, or logged solo.
@@ -25,6 +26,7 @@ class ExpenseVersion {
     required this.receiptPath,
     this.recurringTemplateId,
     this.recurringDueDate,
+    this.categoryLabel,
   });
 
   final String eventId;
@@ -40,6 +42,9 @@ class ExpenseVersion {
   final DateTime date;
   final String childId;
   final String category;
+
+  /// Name of a custom category (`category` is `custom:<slug>`), as typed.
+  final String? categoryLabel;
   final String? description;
 
   /// Percent of the amount the payer bears. The other parent owes the rest.
@@ -50,6 +55,9 @@ class ExpenseVersion {
   /// and the calendar date (UTC midnight) of the occurrence it covers.
   final String? recurringTemplateId;
   final DateTime? recurringDueDate;
+  /// Text to show for the category, fixed or custom.
+  String get categoryName =>
+      CategoryRef.resolve(category, label: categoryLabel).label;
 
   ExpenseVersion withReceiptPath(String? path) => ExpenseVersion(
     eventId: eventId,
@@ -59,6 +67,7 @@ class ExpenseVersion {
     date: date,
     childId: childId,
     category: category,
+    categoryLabel: categoryLabel,
     description: description,
     payerSharePercent: payerSharePercent,
     receiptPath: path,

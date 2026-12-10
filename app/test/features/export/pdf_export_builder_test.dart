@@ -117,6 +117,28 @@ void main() {
     expect(text, contains(events.last.hash));
   });
 
+  test('prints a custom category label', () async {
+    final custom = _chain([
+      (
+        EventType.expenseCreated,
+        'a',
+        null,
+        canonicalJson({
+          'amount_minor': 5000,
+          'currency': 'USD',
+          'date': '2026-12-01',
+          'child_id': 'c1',
+          'category': 'custom:swim-club',
+          'category_label': 'Swim Club',
+          'payer_share_percent': 60,
+        }),
+      ),
+    ]);
+    final text = await _text(_data(custom));
+    expect(text, contains('Swim'));
+    expect(text, contains('Club'));
+  });
+
   test('reports a broken chain', () async {
     final tampered = [
       events[0],

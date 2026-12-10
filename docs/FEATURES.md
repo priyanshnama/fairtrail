@@ -50,14 +50,14 @@ Guiding rules from the brief:
 
 ## Later
 
-- [ ] Full history search (listed as a Pro benefit; basic version may need to ship with V1 Pro)
-- [ ] Notifications (new expense, approval, dispute)
+- [x] Full history search (text, child, category, status, date, payer; matches corrected values; free for now, one switch in `search_access.dart` makes it Pro)
+- [x] Notifications (new expense, approval, dispute, paid): built; needs owner setup and approval of FCM as transport, see `docs/plans/2026-12-10-notifications.md`
 - [ ] Multiple currencies
-- [ ] Custom categories
+- [x] Custom categories (inline in expense payloads, no migration; see docs/plans/2026-12-10-dark-mode-and-custom-categories.md)
 - [x] Recurring expenses and reminders (templates are append-only config; on-device reminder + one-tap "Log this now"; nothing auto-logs). See docs/plans/2026-12-10-recurring-expenses.md
 - [ ] Charts and summaries
 - [ ] iPhone version (Flutter project already includes iOS)
-- [ ] Dark mode
+- [x] Dark mode
 - [ ] Lawyer / mediator paid view of a client's record
 - [ ] Couples and flatmates mode: recurring rent and bills, no daily limits, private spending mode
 

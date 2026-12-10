@@ -52,3 +52,10 @@ dependencies {
 flutter {
     source = "../.."
 }
+
+// Push notifications: apply the Google services plugin only when the owner has
+// added google-services.json (gitignored). Without it the app still builds and
+// push is simply unavailable.
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
+}
