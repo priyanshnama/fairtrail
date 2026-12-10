@@ -13,17 +13,26 @@ import '../../support/fakes.dart';
 
 late FakeLedgerRepository ledger;
 
-String _payload(int amount) => buildExpensePayload(
+String _payload(
+  int amount, {
+  String category = 'school',
+  String? categoryLabel,
+}) => buildExpensePayload(
   amountMinor: amount,
   currency: 'USD',
   date: DateTime(2026, 12, 1),
   childId: 'c0',
-  category: 'school',
+  category: category,
+  categoryLabel: categoryLabel,
   payerSharePercent: 60,
   description: 'School trip',
 );
 
-Future<void> _open(WidgetTester tester, {String payer = 'user-1'}) async {
+Future<void> _open(
+  WidgetTester tester, {
+  String payer = 'user-1',
+  String? payload,
+}) async {
   tester.view.physicalSize = const Size(800, 2400);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
@@ -34,7 +43,7 @@ Future<void> _open(WidgetTester tester, {String payer = 'user-1'}) async {
   await ledger.addExpense(
     familyId: 'fam-1',
     actorId: payer,
-    payload: _payload(2550),
+    payload: payload ?? _payload(2550),
   );
 
   await tester.pumpWidget(
@@ -96,6 +105,37 @@ void main() {
     expect(find.text('Created (original)'), findsOneWidget);
     expect(find.text('Corrected'), findsOneWidget);
     expect(find.textContaining('was \$25.50'), findsOneWidget);
+  });
+
+  testWidgets('correcting keeps a custom category selected and saved', (
+    tester,
+  ) async {
+    await _open(
+      tester,
+      payload: _payload(
+        2550,
+        category: 'custom:swim-club',
+        categoryLabel: 'Swim Club',
+      ),
+    );
+    expect(find.text('Category: Swim Club'), findsOneWidget);
+
+    await tester.tap(find.text('Correct'));
+    await tester.pumpAndSettle();
+    final chip = find.byKey(const Key('category-custom:swim-club'));
+    expect(chip, findsOneWidget); // listed even though it is not a fixed one
+    expect(tester.widget<ChoiceChip>(chip).selected, isTrue);
+
+    await tester.enterText(find.widgetWithText(TextFormField, 'Amount'), '30');
+    final save = find.widgetWithText(FilledButton, 'Save correction');
+    await tester.ensureVisible(save);
+    await tester.tap(save);
+    await tester.pumpAndSettle();
+
+    final p = ledger.events.last.payloadMap;
+    expect(ledger.events.last.type, EventType.expenseCorrected);
+    expect(p['category'], 'custom:swim-club');
+    expect(p['category_label'], 'Swim Club');
   });
 
   testWidgets('the other parent cannot correct, and is labelled as such', (
