@@ -7,10 +7,13 @@ import 'package:fairtrail/features/export/application/export_providers.dart';
 import 'package:fairtrail/features/export/data/pdf_sharer.dart';
 import 'package:fairtrail/features/export/data/receipt_store.dart';
 import 'package:fairtrail/features/family/application/family_providers.dart';
+import 'package:fairtrail/features/billing/application/billing_controller.dart';
+import 'package:fairtrail/features/billing/presentation/paywall_page.dart';
 import 'package:fairtrail/main.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/fake_billing_store.dart';
 import '../../support/fakes.dart';
 
 class _FakeAccess implements ExportAccess {
@@ -57,6 +60,7 @@ Future<void> _pump(
         familyRepositoryProvider.overrideWithValue(fam),
         ledgerRepositoryProvider.overrideWithValue(FakeLedgerRepository()),
         receiptStoreProvider.overrideWithValue(_NoReceipts()),
+        billingStoreProvider.overrideWithValue(FakeBillingStore()),
         exportAccessProvider.overrideWithValue(access),
         pdfSharerProvider.overrideWithValue(sharer),
       ],
@@ -83,7 +87,7 @@ void main() {
     expect(access.recorded, 1);
   });
 
-  testWidgets('shows a snackbar and does not export when not allowed', (
+  testWidgets('opens the paywall and does not export when not allowed', (
     tester,
   ) async {
     final access = _FakeAccess(false);
@@ -93,7 +97,7 @@ void main() {
     await tester.tap(find.byTooltip('Export PDF'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Export is not available'), findsOneWidget);
+    expect(find.byType(PaywallPage), findsOneWidget);
     expect(sharer.shared, isEmpty);
     expect(access.recorded, 0);
   });

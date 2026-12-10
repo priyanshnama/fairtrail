@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/routing/app_router.dart';
 import '../../family/application/family_providers.dart';
 import '../application/export_access.dart';
 import '../application/export_providers.dart';
@@ -25,10 +27,10 @@ class _ExportPdfActionState extends ConsumerState<ExportPdfAction> {
     try {
       final access = ref.read(exportAccessProvider);
       if (!await access.canExport()) {
-        messenger.showSnackBar(
-          const SnackBar(content: Text('Export is not available')),
-        );
-        return;
+        if (!mounted) return;
+        await context.push(AppRoutes.paywall);
+        // Back from the paywall: only go on if they now have access.
+        if (!mounted || !await access.canExport()) return;
       }
       final bytes = await ref.read(exportServiceProvider).build(family);
       await ref
