@@ -1,7 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/design_system/atoms/app_button.dart';
+import '../../../core/design_system/atoms/google_sign_in_button.dart';
 import '../../../core/design_system/tokens/app_tokens.dart';
 import '../application/auth_providers.dart';
 import '../data/auth_repository.dart';
@@ -63,11 +63,7 @@ class _AuthPageState extends ConsumerState<AuthPage> {
                     ),
                     const SizedBox(height: AppSpacing.md),
                   ],
-                  AppButton(
-                    label: 'Continue with Google',
-                    busy: _busy,
-                    onPressed: _signIn,
-                  ),
+                  GoogleSignInButton(busy: _busy, onPressed: _signIn),
                 ],
               ),
             ),

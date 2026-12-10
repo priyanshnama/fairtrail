@@ -36,12 +36,16 @@ void main() {
     expect(find.byType(AuthPage), findsOneWidget);
   });
 
-  testWidgets('new user goes Google sign in -> family setup -> home', (tester) async {
+  testWidgets('new user goes Google sign in -> family setup -> home', (
+    tester,
+  ) async {
     final auth = FakeAuthRepository();
     final fam = FakeFamilyRepository();
     await pumpApp(tester, auth, fam);
 
-    await tester.tap(find.widgetWithText(FilledButton, 'Continue with Google'));
+    await tester.tap(
+      find.widgetWithText(OutlinedButton, 'Continue with Google'),
+    );
     await tester.pumpAndSettle();
     expect(find.byType(FamilySetupPage), findsOneWidget);
 

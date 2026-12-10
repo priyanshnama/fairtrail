@@ -19,7 +19,7 @@ Future<FakeAuthRepository> _pump(WidgetTester tester) async {
   return repo;
 }
 
-final _button = find.widgetWithText(FilledButton, 'Continue with Google');
+final _button = find.widgetWithText(OutlinedButton, 'Continue with Google');
 
 void main() {
   testWidgets('tapping the button starts Google sign-in', (tester) async {
