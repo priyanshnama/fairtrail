@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:fairtrail/core/design_system/atoms/pill_button.dart';
 import 'package:fairtrail/core/routing/app_router.dart';
 import 'package:fairtrail/domain/models/recurring_template.dart';
 import 'package:fairtrail/features/auth/application/auth_providers.dart';
@@ -151,7 +152,7 @@ void main() {
     );
     await tester.tap(find.text('Weekly'));
     await tester.pumpAndSettle();
-    final save = find.widgetWithText(FilledButton, 'Save');
+    final save = find.widgetWithText(PillButton, 'Save');
     await tester.ensureVisible(save);
     await tester.tap(save);
     await tester.pumpAndSettle();

@@ -2,9 +2,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/design_system/atoms/pill_button.dart';
 import '../../../core/design_system/molecules/expense_row.dart';
 import '../../../core/design_system/molecules/filter_chip_row.dart';
 import '../../../core/design_system/tokens/app_tokens.dart';
+import '../../../core/design_system/tokens/app_typography.dart';
 import '../../../core/routing/app_router.dart';
 import '../../../domain/models/expense.dart';
 import '../../../domain/models/expense_category.dart';
@@ -93,9 +95,11 @@ class _SearchPageState extends ConsumerState<SearchPage> {
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: AppSpacing.md),
-          FilledButton(
+          PillButton(
+            expand: false,
+            variant: PillButtonVariant.amber,
+            label: 'See Pro',
             onPressed: () => context.push(AppRoutes.paywall),
-            child: const Text('See Pro'),
           ),
         ],
       ),
@@ -130,9 +134,9 @@ class _SearchPageState extends ConsumerState<SearchPage> {
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(
-            AppSpacing.lg,
-            AppSpacing.md,
-            AppSpacing.lg,
+            AppSpacing.gutter,
+            AppSpacing.sm,
+            AppSpacing.gutter,
             AppSpacing.sm,
           ),
           child: TextField(
@@ -147,7 +151,6 @@ class _SearchPageState extends ConsumerState<SearchPage> {
           ),
         ),
         _chips(family),
-        const Divider(height: 1),
         Expanded(
           child: expenses.isEmpty
               ? const _Message('No expenses yet. Nothing to search.')
@@ -164,11 +167,19 @@ class _SearchPageState extends ConsumerState<SearchPage> {
               : ListView(
                   children: [
                     Padding(
-                      padding: const EdgeInsets.all(AppSpacing.md),
+                      padding: const EdgeInsets.fromLTRB(
+                        AppSpacing.gutter,
+                        AppSpacing.md,
+                        AppSpacing.gutter,
+                        AppSpacing.sm,
+                      ),
                       child: Text(
                         results.length == 1
                             ? '1 expense'
                             : '${results.length} expenses',
+                        style: AppText.label.copyWith(
+                          color: context.palette.muted,
+                        ),
                       ),
                     ),
                     for (final r in results) _row(context, family, r),
