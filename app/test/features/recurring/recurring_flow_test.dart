@@ -109,10 +109,10 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Log recurring expense'), findsOneWidget);
-    expect(find.widgetWithText(TextFormField, 'Amount'), findsOneWidget);
+    expect(find.byKey(const Key('amount')), findsOneWidget);
     expect(
       tester
-          .widget<TextFormField>(find.widgetWithText(TextFormField, 'Amount'))
+          .widget<TextFormField>(find.byKey(const Key('amount')))
           .controller!
           .text,
       '42.50',
@@ -121,7 +121,7 @@ void main() {
     // Nothing is in the ledger until the user confirms.
     expect(ledger.events, isEmpty);
 
-    final save = find.widgetWithText(FilledButton, 'Save expense');
+    final save = find.widgetWithText(PillButton, 'Save expense');
     await tester.ensureVisible(save);
     await tester.tap(save);
     await tester.pumpAndSettle();

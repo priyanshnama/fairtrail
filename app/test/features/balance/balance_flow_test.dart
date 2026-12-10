@@ -1,3 +1,4 @@
+import 'package:fairtrail/core/design_system/atoms/pill_button.dart';
 import 'package:fairtrail/core/design_system/organisms/hero_balance_card.dart';
 import 'package:fairtrail/features/auth/application/auth_providers.dart';
 import 'package:fairtrail/features/expenses/application/expense_providers.dart';
@@ -12,8 +13,8 @@ import '../../support/fakes.dart';
 Future<void> _addExpense(WidgetTester tester, String amount) async {
   await tester.tap(find.byIcon(Icons.add));
   await tester.pumpAndSettle();
-  await tester.enterText(find.widgetWithText(TextFormField, 'Amount'), amount);
-  final save = find.widgetWithText(FilledButton, 'Save expense');
+  await tester.enterText(find.byKey(const Key('amount')), amount);
+  final save = find.widgetWithText(PillButton, 'Save expense');
   await tester.ensureVisible(save);
   await tester.tap(save);
   await tester.pumpAndSettle();

@@ -1,3 +1,5 @@
+import 'package:fairtrail/core/design_system/atoms/pill_button.dart';
+
 import 'dart:convert';
 
 import 'package:fairtrail/domain/events/expense_payload.dart';
@@ -48,7 +50,7 @@ Future<void> _openAddExpense(
   await tester.pumpAndSettle();
 }
 
-final _save = find.widgetWithText(FilledButton, 'Save expense');
+final _save = find.widgetWithText(PillButton, 'Save expense');
 
 Future<void> _tapSave(WidgetTester tester) async {
   await tester.ensureVisible(_save);
@@ -62,14 +64,8 @@ Map<String, dynamic> _savedPayload() =>
 void main() {
   testWidgets('saves an expense and shows it on home', (tester) async {
     await _openAddExpense(tester);
-    await tester.enterText(
-      find.widgetWithText(TextFormField, 'Amount'),
-      '25.50',
-    );
-    await tester.enterText(
-      find.widgetWithText(TextFormField, 'Note (optional)'),
-      'School trip',
-    );
+    await tester.enterText(find.byKey(const Key('amount')), '25.50');
+    await tester.enterText(find.byKey(const Key('note')), 'School trip');
     await tester.tap(find.text('Medical'));
     await _tapSave(tester);
 
@@ -94,7 +90,7 @@ void main() {
     tester,
   ) async {
     await _openAddExpense(tester);
-    await tester.enterText(find.widgetWithText(TextFormField, 'Amount'), '12');
+    await tester.enterText(find.byKey(const Key('amount')), '12');
     await tester.ensureVisible(find.byKey(const Key('add-category')));
     await tester.tap(find.byKey(const Key('add-category')));
     await tester.pumpAndSettle();
@@ -118,7 +114,7 @@ void main() {
     tester,
   ) async {
     await _openAddExpense(tester);
-    await tester.enterText(find.widgetWithText(TextFormField, 'Amount'), '10');
+    await tester.enterText(find.byKey(const Key('amount')), '10');
     await tester.tap(find.text('Choose'));
     await tester.pumpAndSettle();
     expect(picker.requested, [ReceiptSource.gallery]);
@@ -140,7 +136,7 @@ void main() {
 
   testWidgets('removing the photo means nothing is uploaded', (tester) async {
     await _openAddExpense(tester);
-    await tester.enterText(find.widgetWithText(TextFormField, 'Amount'), '10');
+    await tester.enterText(find.byKey(const Key('amount')), '10');
     await tester.tap(find.text('Choose'));
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Remove receipt'));
@@ -169,10 +165,7 @@ void main() {
     await _tapSave(tester);
     expect(find.text('Required'), findsOneWidget);
 
-    await tester.enterText(
-      find.widgetWithText(TextFormField, 'Amount'),
-      '1.234',
-    );
+    await tester.enterText(find.byKey(const Key('amount')), '1.234');
     await _tapSave(tester);
     expect(find.text('Enter an amount like 25.50'), findsOneWidget);
     expect(ledger.events, isEmpty);
@@ -183,7 +176,7 @@ void main() {
   ) async {
     await _openAddExpense(tester);
     ledger.failAdd = true;
-    await tester.enterText(find.widgetWithText(TextFormField, 'Amount'), '10');
+    await tester.enterText(find.byKey(const Key('amount')), '10');
     await _tapSave(tester);
 
     expect(
@@ -198,7 +191,7 @@ void main() {
     tester,
   ) async {
     await _openAddExpense(tester, children: ['Ava', 'Ben']);
-    await tester.enterText(find.widgetWithText(TextFormField, 'Amount'), '10');
+    await tester.enterText(find.byKey(const Key('amount')), '10');
     await tester.tap(find.byKey(const Key('child')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Ben').last);
@@ -209,7 +202,7 @@ void main() {
 
   testWidgets('the split can be changed for a single expense', (tester) async {
     await _openAddExpense(tester);
-    await tester.enterText(find.widgetWithText(TextFormField, 'Amount'), '10');
+    await tester.enterText(find.byKey(const Key('amount')), '10');
     await tester.ensureVisible(find.text('70/30'));
     await tester.tap(find.text('70/30'));
     await tester.pumpAndSettle();

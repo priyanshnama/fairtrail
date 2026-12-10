@@ -1,3 +1,4 @@
+import 'package:fairtrail/core/design_system/atoms/pill_button.dart';
 import 'package:fairtrail/domain/events/event_type.dart';
 import 'package:fairtrail/domain/events/expense_payload.dart';
 import 'package:fairtrail/features/auth/application/auth_providers.dart';
@@ -70,7 +71,7 @@ void main() {
     expect(e.refEventId, 'event-1');
     expect(e.actorId, 'user-1');
     expect(find.text('Approved'), findsWidgets);
-    expect(find.widgetWithText(FilledButton, 'Approve'), findsNothing);
+    expect(find.widgetWithText(PillButton, 'Approve'), findsNothing);
   });
 
   testWidgets('dispute needs a reason and records it', (tester) async {
@@ -89,26 +90,31 @@ void main() {
     expect(e.type, EventType.disputed);
     expect(e.payloadMap['reason'], 'Wrong amount');
     expect(find.text('Disputed'), findsWidgets);
-    expect(find.text('Reason: Wrong amount'), findsWidgets);
+    expect(find.text('Wrong amount'), findsWidgets);
   });
 
   testWidgets('mark paid asks first, then settles the expense', (tester) async {
     await _open(tester, payer: 'other');
-    await tester.tap(find.widgetWithText(OutlinedButton, 'Mark paid'));
+    await tester.tap(find.widgetWithText(PillButton, 'Mark paid'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
     expect(ledger.events.length, 1);
 
-    await tester.tap(find.widgetWithText(OutlinedButton, 'Mark paid'));
+    await tester.tap(find.widgetWithText(PillButton, 'Mark paid'));
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(FilledButton, 'Mark paid'));
+    await tester.tap(
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.text('Mark paid'),
+      ),
+    );
     await tester.pumpAndSettle();
 
     expect(ledger.events.last.type, EventType.markedPaid);
     expect(find.text('Paid'), findsWidgets);
     expect(find.text('Approve'), findsNothing);
     expect(find.text('Marked paid'), findsOneWidget); // trail entry
-    expect(find.widgetWithText(OutlinedButton, 'Mark paid'), findsNothing);
+    expect(find.widgetWithText(PillButton, 'Mark paid'), findsNothing);
   });
 }

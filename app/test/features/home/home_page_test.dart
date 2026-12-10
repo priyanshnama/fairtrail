@@ -1,3 +1,4 @@
+import 'package:fairtrail/core/design_system/atoms/pill_button.dart';
 import 'package:fairtrail/core/design_system/molecules/expense_card.dart';
 import 'package:fairtrail/core/design_system/organisms/app_bottom_bar.dart';
 import 'package:fairtrail/features/auth/application/auth_providers.dart';
@@ -64,11 +65,8 @@ void main() {
       await pumpHome(tester, dark: dark);
       await tester.tap(find.byIcon(Icons.add));
       await tester.pumpAndSettle();
-      await tester.enterText(
-        find.widgetWithText(TextFormField, 'Amount'),
-        '12.50',
-      );
-      final save = find.widgetWithText(FilledButton, 'Save expense');
+      await tester.enterText(find.byKey(const Key('amount')), '12.50');
+      final save = find.widgetWithText(PillButton, 'Save expense');
       await tester.ensureVisible(save);
       await tester.tap(save);
       await tester.pumpAndSettle();

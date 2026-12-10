@@ -2,9 +2,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/design_system/atoms/status_pill.dart';
+import '../../../core/design_system/molecules/receipt_tile.dart';
 import '../../../core/design_system/organisms/event_trail.dart';
+import '../../../core/design_system/organisms/expense_summary_card.dart';
 import '../../../core/design_system/organisms/expense_actions.dart';
 import '../../../core/design_system/tokens/app_tokens.dart';
+import '../../../core/design_system/tokens/app_typography.dart';
 import '../../../core/routing/app_router.dart';
 import '../../../domain/events/event_type.dart';
 import '../../../domain/events/expense_payload.dart';
@@ -31,7 +35,6 @@ class ExpenseDetailPage extends ConsumerWidget {
     final theme = Theme.of(context);
 
     Widget body;
-    Expense? expense;
     if (family == null || userId == null) {
       body = const SizedBox.shrink();
     } else {
@@ -50,31 +53,18 @@ class ExpenseDetailPage extends ConsumerWidget {
           ),
         ),
         data: (state) {
-          for (final e in state.expenses) {
-            if (e.id == expenseId) expense = e;
+          Expense? e;
+          for (final x in state.expenses) {
+            if (x.id == expenseId) e = x;
           }
-          final e = expense;
           if (e == null) return const Center(child: Text('Expense not found.'));
           return _Body(expense: e, family: family, userId: userId);
         },
       );
     }
 
-    final canCorrect =
-        expense != null &&
-        expense!.payerId == userId &&
-        expense!.status != ExpenseStatus.paid;
-
     return Scaffold(
       appBar: AppBar(title: const Text('Expense')),
-      floatingActionButton: canCorrect
-          ? FloatingActionButton.extended(
-              onPressed: () =>
-                  context.push(AppRoutes.correctExpense(expenseId)),
-              icon: const Icon(Icons.edit_note),
-              label: const Text('Correct'),
-            )
-          : null,
       body: SafeArea(
         child: DefaultTextStyle.merge(
           style: theme.textTheme.bodyMedium,
@@ -170,89 +160,121 @@ class _BodyState extends ConsumerState<_Body> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final p = context.palette;
     // Only the other parent responds, and nothing changes once paid.
     final canRespond =
         expense.payerId != userId && expense.status != ExpenseStatus.paid;
+    final canCorrect =
+        expense.payerId == userId && expense.status != ExpenseStatus.paid;
     final v = expense.current;
     final receipt = v.receiptPath;
-    return ListView(
-      padding: const EdgeInsets.all(AppSpacing.lg),
+    final youPaid = expense.payerId == userId;
+    return Column(
       children: [
-        Text(
-          formatMinor(v.amountMinor, v.currency),
-          style: theme.textTheme.headlineMedium,
-        ),
-        Text(_statusLabel(expense.status), style: theme.textTheme.titleSmall),
-        if (expense.disputeReason != null)
-          Text('Reason: ${expense.disputeReason}'),
-        const SizedBox(height: AppSpacing.md),
-        ..._valueLines(family, v, expense.payerId == userId),
-        if (expense.wasCorrected) ...[
-          const SizedBox(height: AppSpacing.sm),
-          Text(
-            'Corrected ${expense.versions.length - 1} time(s). The original is '
-            'kept below.',
-            style: theme.textTheme.bodySmall,
-          ),
-        ],
-        if (canRespond) ...[
-          const SizedBox(height: AppSpacing.md),
-          ExpenseActions(
-            busy: _busy,
-            onApprove: expense.status == ExpenseStatus.approved
-                ? null
-                : () => _respond(EventType.approved, buildEmptyPayload()),
-            onDispute: expense.status == ExpenseStatus.disputed
-                ? null
-                : _dispute,
-            onMarkPaid: _markPaid,
-          ),
-        ],
-        if (_error != null)
-          Padding(
-            padding: const EdgeInsets.only(top: AppSpacing.sm),
-            child: Text(
-              _error!,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: theme.colorScheme.error,
+        Expanded(
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.gutter,
+              AppSpacing.sm,
+              AppSpacing.gutter,
+              AppSpacing.lg,
+            ),
+            children: [
+              ExpenseSummaryCard(
+                overline:
+                    '${v.categoryName} · ${_childName(family, v.childId)}',
+                status: _statusKind(expense.status),
+                amount: formatMinor(v.amountMinor, v.currency),
+                title: v.description ?? v.categoryName,
+                facts: [
+                  _formatDate(v.date),
+                  '${youPaid ? 'You cover' : 'Payer covers'} '
+                      '${v.payerSharePercent}%',
+                ],
               ),
+              if (expense.wasCorrected)
+                Padding(
+                  padding: const EdgeInsets.only(top: AppSpacing.sm),
+                  child: Text(
+                    'Corrected ${expense.versions.length - 1} time(s). The '
+                    'original is kept below.',
+                    style: AppText.caption.copyWith(color: p.muted),
+                  ),
+                ),
+              const SizedBox(height: 14),
+              ReceiptTile(
+                attached: receipt != null,
+                onView: receipt == null
+                    ? null
+                    : () => showDialog<void>(
+                        context: context,
+                        builder: (_) => ReceiptDialog(path: receipt),
+                      ),
+              ),
+              const SizedBox(height: AppSpacing.lg),
+              Text('History', style: AppText.section.copyWith(color: p.ink)),
+              const SizedBox(height: AppSpacing.xs),
+              Text(
+                'Nothing here can be edited or deleted',
+                style: AppText.caption.copyWith(color: p.muted),
+              ),
+              const SizedBox(height: 14),
+              EventTrail(items: _trailItems(expense, family, userId)),
+            ],
+          ),
+        ),
+        if (canRespond || canCorrect || _error != null)
+          Container(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.gutter,
+              AppSpacing.sm,
+              AppSpacing.gutter,
+              AppSpacing.md,
+            ),
+            color: p.ground,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (_error != null)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                    child: Text(
+                      _error!,
+                      style: AppText.body.copyWith(color: p.danger),
+                    ),
+                  ),
+                if (canRespond || canCorrect)
+                  ExpenseActions(
+                    busy: _busy,
+                    onCorrect: canCorrect
+                        ? () =>
+                              context.push(AppRoutes.correctExpense(expense.id))
+                        : null,
+                    onApprove:
+                        canRespond && expense.status != ExpenseStatus.approved
+                        ? () =>
+                              _respond(EventType.approved, buildEmptyPayload())
+                        : null,
+                    onDispute:
+                        canRespond && expense.status != ExpenseStatus.disputed
+                        ? _dispute
+                        : null,
+                    onMarkPaid: canRespond ? _markPaid : null,
+                  ),
+              ],
             ),
           ),
-        const SizedBox(height: AppSpacing.lg),
-        Text('Receipt', style: theme.textTheme.titleMedium),
-        const SizedBox(height: AppSpacing.sm),
-        if (receipt == null)
-          const Text('No receipt attached.')
-        else
-          OutlinedButton.icon(
-            onPressed: () => showDialog<void>(
-              context: context,
-              builder: (_) => ReceiptDialog(path: receipt),
-            ),
-            icon: const Icon(Icons.receipt_long),
-            label: const Text('View receipt'),
-          ),
-        const SizedBox(height: AppSpacing.lg),
-        Text('History', style: theme.textTheme.titleMedium),
-        const SizedBox(height: AppSpacing.sm),
-        EventTrail(items: _trailItems(expense, family, userId)),
-        const SizedBox(height: 96),
       ],
     );
   }
 }
 
-List<Widget> _valueLines(Family family, ExpenseVersion v, bool youPaid) => [
-  Text(v.description ?? v.categoryName),
-  Text('Child: ${_childName(family, v.childId)}'),
-  Text('Date: ${_formatDate(v.date)}'),
-  Text('Category: ${v.categoryName}'),
-  Text(
-    '${youPaid ? 'Payer' : 'Other parent (payer)'} covers '
-    '${v.payerSharePercent}%',
-  ),
-];
+StatusKind _statusKind(ExpenseStatus s) => switch (s) {
+  ExpenseStatus.pending => StatusKind.pending,
+  ExpenseStatus.approved => StatusKind.approved,
+  ExpenseStatus.disputed => StatusKind.disputed,
+  ExpenseStatus.paid => StatusKind.paid,
+};
 
 /// Builds the trail from the expense's accepted events, oldest first.
 List<EventTrailItem> _trailItems(Expense e, Family family, String userId) {
@@ -260,6 +282,7 @@ List<EventTrailItem> _trailItems(Expense e, Family family, String userId) {
   var versionIndex = 0;
   for (final ev in e.events) {
     final details = <String>[];
+    String? note;
     var title = _eventTitle(ev.type);
     if (ev.type == EventType.expenseCreated ||
         ev.type == EventType.expenseCorrected) {
@@ -283,7 +306,7 @@ List<EventTrailItem> _trailItems(Expense e, Family family, String userId) {
       versionIndex++;
     } else if (ev.type == EventType.disputed) {
       final reason = ev.payloadMap['reason'];
-      if (reason is String) details.add('Reason: $reason');
+      if (reason is String) note = reason;
     }
     items.add(
       EventTrailItem(
@@ -291,6 +314,8 @@ List<EventTrailItem> _trailItems(Expense e, Family family, String userId) {
         actor: ev.actorId == userId ? 'You' : 'Other parent',
         timestamp: _formatTimestamp(ev.createdAt),
         details: details,
+        note: note,
+        alert: ev.type == EventType.disputed,
       ),
     );
   }
@@ -314,13 +339,6 @@ String _fieldLabel(ExpenseField f) => switch (f) {
   ExpenseField.description => 'note',
   ExpenseField.split => 'split',
   ExpenseField.receipt => 'receipt',
-};
-
-String _statusLabel(ExpenseStatus s) => switch (s) {
-  ExpenseStatus.pending => 'Pending',
-  ExpenseStatus.approved => 'Approved',
-  ExpenseStatus.disputed => 'Disputed',
-  ExpenseStatus.paid => 'Paid',
 };
 
 String _childName(Family family, String id) {

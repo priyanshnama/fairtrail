@@ -29,13 +29,18 @@ Molecules (`molecules/`)
 - `FormFieldCard(label, {value | child, onTap, trailing})`
 - `AccentInfoCard(title, body, actionLabel, onAction, {icon, busy, error})`
 - `TimelineTile(title, meta, {details, note, alert, isLast})`
+- `SplitBar(yourShare, caption, {child})`: tinted split card with proportional bar.
+- `ReceiptTile(attached, {onView})`
 - Restyled in place, same constructors: `ExpenseRow` (wraps `ExpenseCard`, maps status text), `InfoBanner` (amber), `EventTrailTile` (wraps `TimelineTile`), `DueItemTile`, `FilterChipRow`.
 
 Organisms (`organisms/`)
 - `HeroBalanceCard(title, amount, {chips, footer, onTap})`
 - `AppBottomBar(items: List<BottomBarItem(icon,label)>, currentIndex, onSelected, onAdd, {addLabel})`: items split evenly around the raised amber add button.
+- `ExpenseSummaryCard(overline, status, amount, title, {facts})`: detail-page hero.
 - Restyled in place: `BalanceCard` (teal), `EventTrail`, `SplitPicker`, `ChildrenEditor`, `ExpenseActions`.
 
 ## Rules for screens
 
 Compose organisms/molecules; take colours from `context.palette`, text from `AppText`, spacing from `AppSpacing`. Status wording stays factual: never "court-approved" or "admissible". Test every new screen in light and dark.
+
+`ExpenseActions` now takes an optional `onCorrect` and renders pill buttons; `EventTrailItem` takes optional `note`/`alert` (dispute reason box).
