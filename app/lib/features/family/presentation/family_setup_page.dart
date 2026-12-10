@@ -103,7 +103,7 @@ class _FamilySetupPageState extends ConsumerState<FamilySetupPage> {
                       Text(
                         _error!,
                         style: theme.textTheme.bodyMedium?.copyWith(
-                          color: AppColors.danger,
+                          color: theme.colorScheme.error,
                         ),
                       ),
                     ],

@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'core/config/app_config.dart';
@@ -9,6 +10,8 @@ import 'features/billing/application/billing_controller.dart';
 import 'features/billing/application/play_billing_export_access.dart';
 import 'features/billing/data/play_billing_store.dart';
 import 'features/export/application/export_access.dart';
+import 'features/settings/application/theme_mode_controller.dart';
+import 'features/settings/data/theme_mode_store.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -16,9 +19,13 @@ Future<void> main() async {
     url: AppConfig.supabaseUrl,
     publishableKey: AppConfig.supabaseKey,
   );
+  final prefs = await SharedPreferences.getInstance();
   runApp(
     ProviderScope(
       overrides: [
+        themeModeStoreProvider.overrideWithValue(
+          SharedPreferencesThemeModeStore(prefs),
+        ),
         billingStoreProvider.overrideWithValue(PlayBillingStore()),
         exportAccessProvider.overrideWith(playBillingExportAccessFactory),
       ],
@@ -36,6 +43,8 @@ class FairtrailApp extends ConsumerWidget {
       title: 'Fairtrail',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light(),
+      darkTheme: AppTheme.dark(),
+      themeMode: ref.watch(themeModeProvider),
       routerConfig: ref.watch(routerProvider),
     );
   }

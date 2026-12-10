@@ -30,7 +30,7 @@ class ExpenseRow extends StatelessWidget {
       contentPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
       leading: Icon(
         hasReceipt ? Icons.receipt_long : Icons.receipt_long_outlined,
-        color: hasReceipt ? AppColors.teal : theme.disabledColor,
+        color: hasReceipt ? theme.colorScheme.primary : theme.disabledColor,
       ),
       title: Text(title),
       subtitle: Text(subtitle),

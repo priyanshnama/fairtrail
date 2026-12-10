@@ -6,7 +6,6 @@ import '../../../core/design_system/molecules/expense_row.dart';
 import '../../../core/design_system/tokens/app_tokens.dart';
 import '../../../core/routing/app_router.dart';
 import '../../../domain/models/expense.dart';
-import '../../../domain/models/expense_category.dart';
 import '../../../domain/models/family.dart';
 import '../../../domain/services/money.dart';
 import '../../auth/application/auth_providers.dart';
@@ -38,6 +37,11 @@ class HomePage extends ConsumerWidget {
               icon: const Icon(Icons.search),
             ),
           if (family != null) const ExportPdfAction(),
+          IconButton(
+            tooltip: 'Settings',
+            onPressed: () => context.push(AppRoutes.settings),
+            icon: const Icon(Icons.settings_outlined),
+          ),
           IconButton(
             tooltip: 'Sign out',
             onPressed: () => ref.read(authRepositoryProvider).signOut(),
@@ -129,9 +133,7 @@ class HomePage extends ConsumerWidget {
     return [
       for (final e in expenses.reversed)
         ExpenseRow(
-          title:
-              e.current.description ??
-              ExpenseCategory.fromWire(e.current.category).label,
+          title: e.current.description ?? e.current.categoryName,
           subtitle:
               '${_childName(family, e.current.childId)} · '
               '${_formatDate(e.current.date)}',

@@ -135,7 +135,7 @@ class _Note extends StatelessWidget {
     padding: const EdgeInsets.only(bottom: AppSpacing.md),
     child: Row(
       children: [
-        Icon(icon, color: AppColors.teal),
+        Icon(icon, color: Theme.of(context).colorScheme.primary),
         const SizedBox(width: AppSpacing.sm),
         Expanded(child: Text(text)),
       ],
