@@ -9,6 +9,8 @@ import 'features/billing/application/billing_controller.dart';
 import 'features/billing/application/play_billing_export_access.dart';
 import 'features/billing/data/play_billing_store.dart';
 import 'features/export/application/export_access.dart';
+import 'features/notifications/application/notifications_controller.dart';
+import 'features/notifications/data/push_service.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -16,10 +18,12 @@ Future<void> main() async {
     url: AppConfig.supabaseUrl,
     publishableKey: AppConfig.supabaseKey,
   );
+  final push = await FcmPushService.tryCreate();
   runApp(
     ProviderScope(
       overrides: [
         billingStoreProvider.overrideWithValue(PlayBillingStore()),
+        pushServiceProvider.overrideWithValue(push),
         exportAccessProvider.overrideWith(playBillingExportAccessFactory),
       ],
       child: const FairtrailApp(),
@@ -32,6 +36,7 @@ class FairtrailApp extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    ref.watch(notificationOpenerProvider);
     return MaterialApp.router(
       title: 'Fairtrail',
       debugShowCheckedModeBanner: false,

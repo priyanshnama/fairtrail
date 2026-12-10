@@ -15,6 +15,8 @@ import '../../balance/presentation/balance_section.dart';
 import '../../export/presentation/export_pdf_action.dart';
 import '../../family/application/family_providers.dart';
 import '../../invite/presentation/invite_section.dart';
+import '../../notifications/application/notifications_controller.dart';
+import '../../notifications/presentation/notifications_banner.dart';
 
 /// Home: the family's expenses, newest first, with a button to log another.
 /// Balance, approvals and invites land here next.
@@ -34,7 +36,12 @@ class HomePage extends ConsumerWidget {
           if (family != null) const ExportPdfAction(),
           IconButton(
             tooltip: 'Sign out',
-            onPressed: () => ref.read(authRepositoryProvider).signOut(),
+            onPressed: () async {
+              await ref
+                  .read(notificationsControllerProvider.notifier)
+                  .unregisterThisDevice();
+              await ref.read(authRepositoryProvider).signOut();
+            },
             icon: const Icon(Icons.logout),
           ),
         ],
@@ -75,6 +82,7 @@ class HomePage extends ConsumerWidget {
                       ],
                     ),
                   ),
+                  const NotificationsBanner(),
                   const InviteSection(),
                   const BalanceSection(),
                   ...ledger.when(

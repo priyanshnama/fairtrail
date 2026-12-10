@@ -51,7 +51,7 @@ Guiding rules from the brief:
 ## Later
 
 - [ ] Full history search (listed as a Pro benefit; basic version may need to ship with V1 Pro)
-- [ ] Notifications (new expense, approval, dispute)
+- [x] Notifications (new expense, approval, dispute, paid): built; needs owner setup and approval of FCM as transport, see `docs/plans/2026-12-10-notifications.md`
 - [ ] Multiple currencies
 - [ ] Custom categories
 - [ ] Recurring expenses and reminders
