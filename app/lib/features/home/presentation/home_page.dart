@@ -11,6 +11,7 @@ import '../../../domain/models/family.dart';
 import '../../../domain/services/money.dart';
 import '../../auth/application/auth_providers.dart';
 import '../../expenses/application/expense_providers.dart';
+import '../../balance/presentation/balance_section.dart';
 import '../../family/application/family_providers.dart';
 
 /// Home: the family's expenses, newest first, with a button to log another.
@@ -67,6 +68,7 @@ class HomePage extends ConsumerWidget {
                       ],
                     ),
                   ),
+                  const BalanceSection(),
                   ...ledger.when(
                     data: (state) => _expenses(context, family, state.expenses),
                     loading: () => const [
