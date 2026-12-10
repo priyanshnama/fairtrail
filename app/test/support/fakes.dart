@@ -114,6 +114,23 @@ class FakeLedgerRepository implements LedgerRepository {
     required String actorId,
     required String payload,
     ReceiptImage? receipt,
+  }) => appendEvent(
+    familyId: familyId,
+    actorId: actorId,
+    type: EventType.expenseCreated,
+    refEventId: null,
+    payload: payload,
+    receipt: receipt,
+  );
+
+  @override
+  Future<void> appendEvent({
+    required String familyId,
+    required String actorId,
+    required EventType type,
+    required String? refEventId,
+    required String payload,
+    ReceiptImage? receipt,
   }) async {
     if (failAdd) throw Exception('network');
     lastReceipt = receipt;
@@ -123,9 +140,9 @@ class FakeLedgerRepository implements LedgerRepository {
         id: 'event-$n',
         familyId: familyId,
         seq: n,
-        type: EventType.expenseCreated,
+        type: type,
         actorId: actorId,
-        refEventId: null,
+        refEventId: refEventId,
         createdAt: DateTime.utc(2026, 12, 10, 8, n),
         payload: payload,
         prevHash: '0' * 64,

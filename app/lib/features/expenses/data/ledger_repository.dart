@@ -20,6 +20,17 @@ abstract class LedgerRepository {
     ReceiptImage? receipt,
   });
 
+  /// Appends any event. [refEventId] is the expense id for everything except
+  /// `expense_created`. If [receipt] is given it is uploaded first and linked.
+  Future<void> appendEvent({
+    required String familyId,
+    required String actorId,
+    required EventType type,
+    required String? refEventId,
+    required String payload,
+    ReceiptImage? receipt,
+  });
+
   /// A short-lived link to view a stored receipt.
   Future<String> receiptUrl(String path);
 }
@@ -46,6 +57,23 @@ class SupabaseLedgerRepository implements LedgerRepository {
     required String actorId,
     required String payload,
     ReceiptImage? receipt,
+  }) => appendEvent(
+    familyId: familyId,
+    actorId: actorId,
+    type: EventType.expenseCreated,
+    refEventId: null,
+    payload: payload,
+    receipt: receipt,
+  );
+
+  @override
+  Future<void> appendEvent({
+    required String familyId,
+    required String actorId,
+    required EventType type,
+    required String? refEventId,
+    required String payload,
+    ReceiptImage? receipt,
   }) async {
     String? path;
     if (receipt != null) {
@@ -62,8 +90,9 @@ class SupabaseLedgerRepository implements LedgerRepository {
     }
     await _client.from('events').insert({
       'family_id': familyId,
-      'type': EventType.expenseCreated.wire,
+      'type': type.wire,
       'actor_id': actorId,
+      'ref_event_id': ?refEventId,
       'payload': payload,
       'receipt_path': ?path,
     });

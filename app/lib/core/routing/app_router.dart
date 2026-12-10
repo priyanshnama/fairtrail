@@ -4,7 +4,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../features/auth/application/auth_providers.dart';
 import '../../features/auth/presentation/auth_page.dart';
+import '../../features/expenses/application/expense_providers.dart';
 import '../../features/expenses/presentation/add_expense_page.dart';
+import '../../features/expenses/presentation/expense_detail_page.dart';
 import '../../features/family/application/family_providers.dart';
 import '../../features/family/presentation/family_setup_page.dart';
 import '../../features/home/presentation/home_page.dart';
@@ -19,6 +21,8 @@ class AppRoutes {
   static const join = '/join';
   static const home = '/';
   static const addExpense = '/expenses/new';
+  static String expenseDetail(String id) => '/expenses/$id';
+  static String correctExpense(String id) => '/expenses/$id/correct';
 }
 
 /// Where a user should be, given their auth and family state.
@@ -83,9 +87,38 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: AppRoutes.addExpense,
         builder: (_, _) => const AddExpensePage(),
       ),
+      GoRoute(
+        path: '/expenses/:id',
+        builder: (_, state) =>
+            ExpenseDetailPage(expenseId: state.pathParameters['id']!),
+        routes: [
+          GoRoute(
+            path: 'correct',
+            builder: (_, state) =>
+                _CorrectExpenseRoute(expenseId: state.pathParameters['id']!),
+          ),
+        ],
+      ),
     ],
   );
 });
+
+/// Looks the expense up, then shows the form in correction mode.
+class _CorrectExpenseRoute extends ConsumerWidget {
+  const _CorrectExpenseRoute({required this.expenseId});
+
+  final String expenseId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final state = ref.watch(ledgerStateProvider).value;
+    if (state == null) return const _LoadingPage();
+    for (final e in state.expenses) {
+      if (e.id == expenseId) return AddExpensePage(correcting: e);
+    }
+    return const Scaffold(body: Center(child: Text('Expense not found.')));
+  }
+}
 
 class _LoadingPage extends ConsumerWidget {
   const _LoadingPage();

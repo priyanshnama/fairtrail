@@ -8,6 +8,8 @@ import '../../../core/design_system/organisms/split_picker.dart';
 import '../../../core/design_system/tokens/app_tokens.dart';
 import '../../../domain/events/expense_payload.dart';
 import '../../../domain/models/expense_category.dart';
+import '../../../domain/events/event_type.dart';
+import '../../../domain/models/expense.dart';
 import '../../../domain/models/family.dart';
 import '../../../domain/services/money.dart';
 import '../../auth/application/auth_providers.dart';
@@ -15,10 +17,14 @@ import '../../family/application/family_providers.dart';
 import '../application/expense_providers.dart';
 import '../data/receipt_image.dart';
 
-/// Log a new expense with an optional receipt photo. On success the ledger is
+/// Log a new expense with an optional receipt photo, or, when [correcting] is
+/// given, add a correction to that expense (the original is never edited; a
+/// new `expense_corrected` event is appended). On success the ledger is
 /// refreshed and the page closes.
 class AddExpensePage extends ConsumerStatefulWidget {
-  const AddExpensePage({super.key});
+  const AddExpensePage({super.key, this.correcting});
+
+  final Expense? correcting;
 
   @override
   ConsumerState<AddExpensePage> createState() => _AddExpensePageState();
@@ -26,14 +32,21 @@ class AddExpensePage extends ConsumerStatefulWidget {
 
 class _AddExpensePageState extends ConsumerState<AddExpensePage> {
   final _form = GlobalKey<FormState>();
-  final _amount = TextEditingController();
-  final _note = TextEditingController();
+  late final _amount = TextEditingController(
+    text: _start == null ? null : _plainAmount(_start!.amountMinor),
+  );
+  late final _note = TextEditingController(text: _start?.description);
 
-  String _currency = supportedCurrencies.first;
-  String? _childId;
-  ExpenseCategory _category = ExpenseCategory.school;
-  late DateTime _date = _today();
-  int? _share; // null until the user changes it; defaults to their side
+  /// The version being corrected, used to prefill the form.
+  ExpenseVersion? get _start => widget.correcting?.current;
+
+  late String _currency = _start?.currency ?? supportedCurrencies.first;
+  late String? _childId = _start?.childId;
+  late ExpenseCategory _category = _start == null
+      ? ExpenseCategory.school
+      : ExpenseCategory.fromWire(_start!.category);
+  late DateTime _date = _start?.date ?? _today();
+  late int? _share = _start?.payerSharePercent; // else defaults to their side
   ReceiptImage? _receipt;
   bool _busy = false;
   String? _error;
@@ -89,14 +102,25 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
         description: _note.text,
         receiptHash: receipt == null ? null : receiptSha256(receipt.bytes),
       );
-      await ref
-          .read(ledgerRepositoryProvider)
-          .addExpense(
-            familyId: family.id,
-            actorId: userId,
-            payload: payload,
-            receipt: receipt,
-          );
+      final repo = ref.read(ledgerRepositoryProvider);
+      final correcting = widget.correcting;
+      if (correcting == null) {
+        await repo.addExpense(
+          familyId: family.id,
+          actorId: userId,
+          payload: payload,
+          receipt: receipt,
+        );
+      } else {
+        await repo.appendEvent(
+          familyId: family.id,
+          actorId: userId,
+          type: EventType.expenseCorrected,
+          refEventId: correcting.id,
+          payload: payload,
+          receipt: receipt,
+        );
+      }
       ref.invalidate(ledgerStateProvider);
       if (mounted) context.pop();
     } catch (_) {
@@ -127,7 +151,11 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
     final share = _share ?? family.shareFor(userId);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Add expense')),
+      appBar: AppBar(
+        title: Text(
+          widget.correcting == null ? 'Add expense' : 'Correct expense',
+        ),
+      ),
       body: SafeArea(
         child: Form(
           key: _form,
@@ -202,6 +230,14 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
               const SizedBox(height: AppSpacing.lg),
               Text('Receipt', style: theme.textTheme.titleSmall),
               const SizedBox(height: AppSpacing.sm),
+              if (widget.correcting?.current.receiptPath != null &&
+                  _receipt == null)
+                const Padding(
+                  padding: EdgeInsets.only(bottom: AppSpacing.sm),
+                  child: Text(
+                    'The current receipt is kept unless you add a new one.',
+                  ),
+                ),
               _ReceiptField(
                 image: _receipt,
                 onPick: _pickReceipt,
@@ -229,7 +265,9 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
               ],
               const SizedBox(height: AppSpacing.lg),
               AppButton(
-                label: 'Save expense',
+                label: widget.correcting == null
+                    ? 'Save expense'
+                    : 'Save correction',
                 busy: _busy,
                 onPressed: () => _submit(family, userId),
               ),
@@ -240,6 +278,9 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
     );
   }
 }
+
+String _plainAmount(int minor) =>
+    '${minor ~/ 100}.${(minor % 100).toString().padLeft(2, '0')}';
 
 String _formatDate(DateTime d) {
   String two(int n) => n.toString().padLeft(2, '0');

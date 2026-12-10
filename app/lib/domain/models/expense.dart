@@ -43,6 +43,19 @@ class ExpenseVersion {
   /// Percent of the amount the payer bears. The other parent owes the rest.
   final int payerSharePercent;
   final String? receiptPath;
+
+  ExpenseVersion withReceiptPath(String? path) => ExpenseVersion(
+    eventId: eventId,
+    recordedAt: recordedAt,
+    amountMinor: amountMinor,
+    currency: currency,
+    date: date,
+    childId: childId,
+    category: category,
+    description: description,
+    payerSharePercent: payerSharePercent,
+    receiptPath: path,
+  );
 }
 
 /// An expense as derived by folding its events. Never stored; always recomputed.

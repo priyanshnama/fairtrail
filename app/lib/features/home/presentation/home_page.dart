@@ -128,12 +128,7 @@ class HomePage extends ConsumerWidget {
           amount: formatMinor(e.current.amountMinor, e.current.currency),
           status: _statusLabel(e.status),
           hasReceipt: e.current.receiptPath != null,
-          onTap: e.current.receiptPath == null
-              ? null
-              : () => showDialog<void>(
-                  context: context,
-                  builder: (_) => _ReceiptDialog(path: e.current.receiptPath!),
-                ),
+          onTap: () => context.push(AppRoutes.expenseDetail(e.id)),
         ),
     ];
   }
@@ -157,24 +152,3 @@ String _statusLabel(ExpenseStatus s) => switch (s) {
   ExpenseStatus.disputed => 'Disputed',
   ExpenseStatus.paid => 'Paid',
 };
-
-class _ReceiptDialog extends ConsumerWidget {
-  const _ReceiptDialog({required this.path});
-
-  final String path;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final url = ref.watch(receiptUrlProvider(path));
-    return Dialog(
-      child: SizedBox(
-        height: 420,
-        child: url.when(
-          data: (u) => InteractiveViewer(child: Image.network(u)),
-          loading: () => const Center(child: CircularProgressIndicator()),
-          error: (_, _) => const Center(child: Text('Could not load receipt.')),
-        ),
-      ),
-    );
-  }
-}
