@@ -44,7 +44,7 @@ Future<void> _openAddExpense(
     ),
   );
   await tester.pumpAndSettle();
-  await tester.tap(find.text('Add expense'));
+  await tester.tap(find.byIcon(Icons.add));
   await tester.pumpAndSettle();
 }
 

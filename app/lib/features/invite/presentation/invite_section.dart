@@ -1,7 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/design_system/molecules/info_banner.dart';
+import '../../../core/design_system/molecules/accent_info_card.dart';
+import '../../../core/design_system/tokens/app_tokens.dart';
 import '../../../domain/services/invite_link.dart';
 import '../../family/application/family_providers.dart';
 import '../application/invite_providers.dart';
@@ -53,18 +54,21 @@ class _InviteSectionState extends ConsumerState<InviteSection> {
     final family = ref.watch(familyProvider).value;
     if (family == null || !family.isSolo) return const SizedBox.shrink();
     final open = ref.watch(openInviteProvider).value;
-    return InfoBanner(
-      title: 'Invite the other parent',
-      body: open == null
-          ? 'You can log expenses on your own. Invite them so they can '
-                'approve, dispute or mark expenses as paid. It is free for '
-                'them.'
-          : 'An invite is waiting. Send it again, or share it with someone '
-                'else.',
-      actionLabel: open == null ? 'Create invite link' : 'Share invite again',
-      busy: _busy,
-      error: _error,
-      onAction: _invite,
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+      child: AccentInfoCard(
+        title: 'Invite the other parent',
+        body: open == null
+            ? 'You can log expenses on your own. Invite them so they can '
+                  'approve, dispute or mark expenses as paid. It is free for '
+                  'them.'
+            : 'An invite is waiting. Send it again, or share it with someone '
+                  'else.',
+        actionLabel: open == null ? 'Create invite link' : 'Share invite again',
+        busy: _busy,
+        error: _error,
+        onAction: _invite,
+      ),
     );
   }
 }

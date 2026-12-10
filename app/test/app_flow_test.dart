@@ -70,7 +70,7 @@ void main() {
     await fam.createFamily(splitA: 60, childNames: ['Ava']);
     await pumpApp(tester, FakeAuthRepository(userId: 'user-1'), fam);
     expect(find.byType(HomePage), findsOneWidget);
-    expect(find.text('Split: 60/40'), findsOneWidget);
+    expect(find.text("Ava's expenses"), findsOneWidget);
   });
 
   testWidgets('signing out returns to sign in', (tester) async {

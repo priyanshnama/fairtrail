@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/design_system/molecules/quick_action.dart';
 import '../../../core/routing/app_router.dart';
 import '../../family/application/family_providers.dart';
 import '../application/export_access.dart';
@@ -9,7 +10,10 @@ import '../application/export_providers.dart';
 
 /// App-bar button that exports the family's ledger as a PDF.
 class ExportPdfAction extends ConsumerStatefulWidget {
-  const ExportPdfAction({super.key});
+  const ExportPdfAction({super.key, this.asQuickAction = false});
+
+  /// Render as a home quick-action tile instead of an app-bar icon.
+  final bool asQuickAction;
 
   @override
   ConsumerState<ExportPdfAction> createState() => _ExportPdfActionState();
@@ -48,6 +52,16 @@ class _ExportPdfActionState extends ConsumerState<ExportPdfAction> {
 
   @override
   Widget build(BuildContext context) {
+    if (widget.asQuickAction) {
+      return Tooltip(
+        message: 'Export PDF',
+        child: QuickAction(
+          icon: Icons.picture_as_pdf_outlined,
+          label: _busy ? 'Exporting…' : 'Export PDF',
+          onTap: _busy ? null : _export,
+        ),
+      );
+    }
     return IconButton(
       tooltip: 'Export PDF',
       onPressed: _busy ? null : _export,
