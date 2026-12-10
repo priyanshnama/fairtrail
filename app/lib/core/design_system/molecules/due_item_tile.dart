@@ -29,17 +29,18 @@ class DueItemTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final p = context.palette;
     return ListTile(
-      contentPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+      contentPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.gutter),
       leading: Icon(
         Icons.event_repeat,
-        color: overdue ? AppColors.danger : AppColors.teal,
+        color: overdue ? p.danger : p.brandSecondary,
       ),
       title: Text('$title · $amount'),
       subtitle: Text(
         '$subtitle\n$dueLabel',
         style: overdue
-            ? theme.textTheme.bodyMedium?.copyWith(color: AppColors.danger)
+            ? theme.textTheme.bodyMedium?.copyWith(color: p.danger)
             : null,
       ),
       isThreeLine: true,

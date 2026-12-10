@@ -1,7 +1,9 @@
+import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../design_system/gallery/design_gallery_page.dart';
 import '../../features/auth/application/auth_providers.dart';
 import '../../features/auth/presentation/auth_page.dart';
 import '../../features/expenses/application/expense_providers.dart';
@@ -34,6 +36,9 @@ class AppRoutes {
   static const newRecurring = '/recurring/new';
   static const search = '/search';
   static const settings = '/settings';
+
+  /// Debug-only design-system gallery.
+  static const designGallery = '/dev/design';
 }
 
 /// Where a user should be, given their auth and family state.
@@ -125,6 +130,11 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: AppRoutes.settings,
         builder: (_, _) => const SettingsPage(),
       ),
+      if (kDebugMode)
+        GoRoute(
+          path: AppRoutes.designGallery,
+          builder: (_, _) => const DesignGalleryPage(),
+        ),
     ],
   );
 });

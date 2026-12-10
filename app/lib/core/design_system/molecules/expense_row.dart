@@ -1,9 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../tokens/app_tokens.dart';
+import '../atoms/status_pill.dart';
+import 'expense_card.dart';
 
-/// One expense in a list: what it was, who it is for, the amount and its
-/// status. Pure UI: plain values in, a tap callback out.
+/// One expense in a list. Kept for existing callers that pass display text;
+/// new screens should use [ExpenseCard] directly. Pure UI.
 class ExpenseRow extends StatelessWidget {
   const ExpenseRow({
     super.key,
@@ -24,23 +25,19 @@ class ExpenseRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return ListTile(
-      onTap: onTap,
-      contentPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-      leading: Icon(
-        hasReceipt ? Icons.receipt_long : Icons.receipt_long_outlined,
-        color: hasReceipt ? theme.colorScheme.primary : theme.disabledColor,
-      ),
-      title: Text(title),
-      subtitle: Text(subtitle),
-      trailing: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: [
-          Text(amount, style: theme.textTheme.titleMedium),
-          Text(status, style: theme.textTheme.bodySmall),
-        ],
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 5),
+      child: ExpenseCard(
+        title: title,
+        subtitle: subtitle,
+        amount: amount,
+        status: StatusKind.fromLabel(status),
+        statusLabel: status,
+        hasReceipt: hasReceipt,
+        categoryIcon: hasReceipt
+            ? Icons.receipt_long
+            : Icons.receipt_long_outlined,
+        onTap: onTap,
       ),
     );
   }

@@ -1,9 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../tokens/app_tokens.dart';
+import 'timeline_tile.dart';
 
 /// One entry in an expense's event trail: what happened, who did it, when the
-/// server recorded it, and optional detail lines. Pure UI.
+/// server recorded it, and optional detail lines. Thin wrapper over
+/// [TimelineTile]. Pure UI.
 class EventTrailTile extends StatelessWidget {
   const EventTrailTile({
     super.key,
@@ -21,49 +22,10 @@ class EventTrailTile extends StatelessWidget {
   final bool isLast;
 
   @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return IntrinsicHeight(
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          SizedBox(
-            width: 24,
-            child: Column(
-              children: [
-                const SizedBox(height: 6),
-                Icon(
-                  Icons.circle,
-                  size: 10,
-                  color: Theme.of(context).colorScheme.primary,
-                ),
-                if (!isLast)
-                  Expanded(
-                    child: Container(width: 2, color: theme.dividerColor),
-                  ),
-              ],
-            ),
-          ),
-          const SizedBox(width: AppSpacing.sm),
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.only(bottom: AppSpacing.md),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(title, style: theme.textTheme.titleSmall),
-                  Text('$actor · $timestamp', style: theme.textTheme.bodySmall),
-                  for (final d in details)
-                    Padding(
-                      padding: const EdgeInsets.only(top: AppSpacing.xs),
-                      child: Text(d, style: theme.textTheme.bodyMedium),
-                    ),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => TimelineTile(
+    title: title,
+    meta: '$actor · $timestamp',
+    details: details,
+    isLast: isLast,
+  );
 }

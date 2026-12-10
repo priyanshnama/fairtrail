@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../tokens/app_tokens.dart';
+import '../tokens/app_typography.dart';
 
 enum BalanceTone { owedToYou, youOwe, settled }
 
@@ -28,36 +29,42 @@ class BalanceCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Card(
+    final p = context.palette;
+    return Container(
+      width: double.infinity,
       margin: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.lg,
+        horizontal: AppSpacing.gutter,
         vertical: AppSpacing.sm,
       ),
+      decoration: BoxDecoration(
+        color: p.brand,
+        borderRadius: BorderRadius.circular(AppRadii.sheet),
+      ),
       child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.md),
+        padding: const EdgeInsets.all(22),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Balance', style: theme.textTheme.labelLarge),
+            Text(
+              'Balance',
+              style: AppText.label.copyWith(color: p.onBrandMuted),
+            ),
             for (final line in lines) ...[
               const SizedBox(height: AppSpacing.sm),
               Text(
                 line.headline,
-                style: theme.textTheme.titleMedium?.copyWith(
+                style: AppText.title.copyWith(
                   color: switch (line.tone) {
-                    BalanceTone.owedToYou => theme.colorScheme.primary,
-                    BalanceTone.youOwe => theme.colorScheme.error,
-                    BalanceTone.settled => null,
+                    BalanceTone.owedToYou => p.onBrand,
+                    BalanceTone.youOwe => p.accent,
+                    BalanceTone.settled => p.onBrandMuted,
                   },
                 ),
               ),
               if (line.disputed != null)
                 Text(
                   line.disputed!,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.error,
-                  ),
+                  style: AppText.caption.copyWith(color: p.onBrandMuted),
                 ),
             ],
           ],
