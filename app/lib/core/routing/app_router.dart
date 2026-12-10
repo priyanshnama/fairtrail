@@ -12,6 +12,9 @@ import '../../features/family/application/family_providers.dart';
 import '../../features/family/presentation/family_setup_page.dart';
 import '../../features/home/presentation/home_page.dart';
 import '../../features/invite/presentation/join_page.dart';
+import '../../features/recurring/presentation/new_recurring_page.dart';
+import '../../features/recurring/presentation/recurring_list_page.dart';
+import '../../domain/services/recurring_schedule.dart';
 
 class AppRoutes {
   const AppRoutes._();
@@ -25,6 +28,8 @@ class AppRoutes {
   static String expenseDetail(String id) => '/expenses/$id';
   static String correctExpense(String id) => '/expenses/$id/correct';
   static const paywall = '/paywall';
+  static const recurring = '/recurring';
+  static const newRecurring = '/recurring/new';
 }
 
 /// Where a user should be, given their auth and family state.
@@ -87,7 +92,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: AppRoutes.home, builder: (_, _) => const HomePage()),
       GoRoute(
         path: AppRoutes.addExpense,
-        builder: (_, _) => const AddExpensePage(),
+        builder: (_, state) =>
+            AddExpensePage(fromTemplate: state.extra as DueItem?),
       ),
       GoRoute(
         path: '/expenses/:id',
@@ -102,6 +108,14 @@ final routerProvider = Provider<GoRouter>((ref) {
         ],
       ),
       GoRoute(path: AppRoutes.paywall, builder: (_, _) => const PaywallPage()),
+      GoRoute(
+        path: AppRoutes.recurring,
+        builder: (_, _) => const RecurringListPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.newRecurring,
+        builder: (_, _) => const NewRecurringPage(),
+      ),
     ],
   );
 });

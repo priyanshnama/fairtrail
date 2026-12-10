@@ -12,6 +12,8 @@ import '../../../domain/events/event_type.dart';
 import '../../../domain/models/expense.dart';
 import '../../../domain/models/family.dart';
 import '../../../domain/services/money.dart';
+import '../../../domain/models/recurring_template.dart';
+import '../../../domain/services/recurring_schedule.dart';
 import '../../auth/application/auth_providers.dart';
 import '../../family/application/family_providers.dart';
 import '../application/expense_providers.dart';
@@ -22,9 +24,14 @@ import '../data/receipt_image.dart';
 /// new `expense_corrected` event is appended). On success the ledger is
 /// refreshed and the page closes.
 class AddExpensePage extends ConsumerStatefulWidget {
-  const AddExpensePage({super.key, this.correcting});
+  const AddExpensePage({super.key, this.correcting, this.fromTemplate});
 
   final Expense? correcting;
+
+  /// When set, the form is pre-filled from this recurring occurrence and the
+  /// saved expense is tagged with the template and due date. Nothing is saved
+  /// until the user confirms.
+  final DueItem? fromTemplate;
 
   @override
   ConsumerState<AddExpensePage> createState() => _AddExpensePageState();
@@ -32,24 +39,52 @@ class AddExpensePage extends ConsumerStatefulWidget {
 
 class _AddExpensePageState extends ConsumerState<AddExpensePage> {
   final _form = GlobalKey<FormState>();
+  RecurringTemplate? get _tpl => widget.fromTemplate?.template;
+
   late final _amount = TextEditingController(
-    text: _start == null ? null : _plainAmount(_start!.amountMinor),
+    text: _start != null
+        ? _plainAmount(_start!.amountMinor)
+        : _tpl == null
+        ? null
+        : _plainAmount(_tpl!.amountMinor),
   );
-  late final _note = TextEditingController(text: _start?.description);
+  late final _note = TextEditingController(
+    text: _start != null ? _start!.description : _tpl?.description,
+  );
 
   /// The version being corrected, used to prefill the form.
   ExpenseVersion? get _start => widget.correcting?.current;
 
-  late String _currency = _start?.currency ?? supportedCurrencies.first;
-  late String? _childId = _start?.childId;
-  late ExpenseCategory _category = _start == null
-      ? ExpenseCategory.school
-      : ExpenseCategory.fromWire(_start!.category);
-  late DateTime _date = _start?.date ?? _today();
-  late int? _share = _start?.payerSharePercent; // else defaults to their side
+  late String _currency =
+      _start?.currency ?? _tpl?.currency ?? supportedCurrencies.first;
+  late String? _childId = _start?.childId ?? _tpl?.childId;
+  late ExpenseCategory _category = _start != null
+      ? ExpenseCategory.fromWire(_start!.category)
+      : _tpl != null
+      ? ExpenseCategory.fromWire(_tpl!.category)
+      : ExpenseCategory.school;
+  // A recurring occurrence is dated on its due day, but never in the future.
+  late DateTime _date =
+      _start?.date ??
+      (widget.fromTemplate == null
+          ? _today()
+          : _earlier(_localDate(widget.fromTemplate!.dueDate), _today()));
+  late int? _share = _start?.payerSharePercent; // else see _defaultShare
   ReceiptImage? _receipt;
   bool _busy = false;
   String? _error;
+
+  static DateTime _localDate(DateTime d) => DateTime(d.year, d.month, d.day);
+  static DateTime _earlier(DateTime a, DateTime b) => a.isBefore(b) ? a : b;
+
+  /// The share the logging parent bears when they have not changed it.
+  int _defaultShare(Family family, String userId) {
+    final t = _tpl;
+    if (t == null) return family.shareFor(userId);
+    return t.payerId == userId
+        ? t.payerSharePercent
+        : 100 - t.payerSharePercent;
+  }
 
   static DateTime _today() {
     final n = DateTime.now();
@@ -98,9 +133,14 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
         date: _date,
         childId: _childId ?? family.children.first.id,
         category: _category.wire,
-        payerSharePercent: _share ?? family.shareFor(userId),
+        payerSharePercent: _share ?? _defaultShare(family, userId),
         description: _note.text,
         receiptHash: receipt == null ? null : receiptSha256(receipt.bytes),
+        recurringTemplateId:
+            _tpl?.templateId ?? widget.correcting?.current.recurringTemplateId,
+        recurringDueDate:
+            widget.fromTemplate?.dueDate ??
+            widget.correcting?.current.recurringDueDate,
       );
       final repo = ref.read(ledgerRepositoryProvider);
       final correcting = widget.correcting;
@@ -148,12 +188,16 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
       return const Scaffold(body: SizedBox.shrink());
     }
     final childId = _childId ?? family.children.first.id;
-    final share = _share ?? family.shareFor(userId);
+    final share = _share ?? _defaultShare(family, userId);
 
     return Scaffold(
       appBar: AppBar(
         title: Text(
-          widget.correcting == null ? 'Add expense' : 'Correct expense',
+          widget.correcting != null
+              ? 'Correct expense'
+              : widget.fromTemplate != null
+              ? 'Log recurring expense'
+              : 'Add expense',
         ),
       ),
       body: SafeArea(

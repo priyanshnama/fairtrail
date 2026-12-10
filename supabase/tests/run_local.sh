@@ -20,3 +20,4 @@ run -f "$HERE/00_stub_supabase.sql"
 for f in "$HERE"/../migrations/*.sql; do echo "migration: $(basename "$f")"; run -f "$f"; done
 run -f "$HERE/10_ledger_integrity.sql"
 run -f "$HERE/20_invites.sql"
+run -f "$HERE/30_recurring.sql"

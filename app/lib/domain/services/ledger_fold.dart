@@ -156,6 +156,13 @@ ExpenseVersion? _parseVersion(LedgerEvent e) {
     if (dateText is! String) return null;
     final d = DateTime.parse(dateText);
     final description = p['description'];
+    final recId = p['recurring_template_id'];
+    final recDue = p['recurring_due_date'];
+    DateTime? recDate;
+    if (recId is String && recDue is String) {
+      final rd = DateTime.tryParse(recDue);
+      if (rd != null) recDate = DateTime.utc(rd.year, rd.month, rd.day);
+    }
     return ExpenseVersion(
       eventId: e.id,
       recordedAt: e.createdAt,
@@ -169,6 +176,8 @@ ExpenseVersion? _parseVersion(LedgerEvent e) {
           : null,
       payerSharePercent: share,
       receiptPath: e.receiptPath,
+      recurringTemplateId: recDate == null ? null : recId as String,
+      recurringDueDate: recDate,
     );
   } on FormatException {
     return null;

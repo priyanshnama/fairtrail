@@ -54,7 +54,7 @@ Guiding rules from the brief:
 - [ ] Notifications (new expense, approval, dispute)
 - [ ] Multiple currencies
 - [ ] Custom categories
-- [ ] Recurring expenses and reminders
+- [x] Recurring expenses and reminders (templates are append-only config; on-device reminder + one-tap "Log this now"; nothing auto-logs). See docs/plans/2026-12-10-recurring-expenses.md
 - [ ] Charts and summaries
 - [ ] iPhone version (Flutter project already includes iOS)
 - [ ] Dark mode

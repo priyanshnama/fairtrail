@@ -23,6 +23,8 @@ class ExpenseVersion {
     required this.description,
     required this.payerSharePercent,
     required this.receiptPath,
+    this.recurringTemplateId,
+    this.recurringDueDate,
   });
 
   final String eventId;
@@ -44,6 +46,11 @@ class ExpenseVersion {
   final int payerSharePercent;
   final String? receiptPath;
 
+  /// Set when the expense was logged from a recurring template: the template
+  /// and the calendar date (UTC midnight) of the occurrence it covers.
+  final String? recurringTemplateId;
+  final DateTime? recurringDueDate;
+
   ExpenseVersion withReceiptPath(String? path) => ExpenseVersion(
     eventId: eventId,
     recordedAt: recordedAt,
@@ -55,6 +62,8 @@ class ExpenseVersion {
     description: description,
     payerSharePercent: payerSharePercent,
     receiptPath: path,
+    recurringTemplateId: recurringTemplateId,
+    recurringDueDate: recurringDueDate,
   );
 }
 

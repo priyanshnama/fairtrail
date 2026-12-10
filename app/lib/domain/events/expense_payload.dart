@@ -21,6 +21,8 @@ String buildExpensePayload({
   required int payerSharePercent,
   String? description,
   String? receiptHash,
+  String? recurringTemplateId,
+  DateTime? recurringDueDate,
 }) {
   String two(int n) => n.toString().padLeft(2, '0');
   final trimmed = description?.trim();
@@ -35,6 +37,11 @@ String buildExpensePayload({
     'payer_share_percent': payerSharePercent,
     'description': ?note,
     'receipt_sha256': ?receiptHash,
+    'recurring_template_id': ?recurringTemplateId,
+    'recurring_due_date': ?(recurringDueDate == null
+        ? null
+        : '${recurringDueDate.year.toString().padLeft(4, '0')}-'
+              '${two(recurringDueDate.month)}-${two(recurringDueDate.day)}'),
   });
 }
 

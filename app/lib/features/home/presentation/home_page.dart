@@ -15,6 +15,7 @@ import '../../balance/presentation/balance_section.dart';
 import '../../export/presentation/export_pdf_action.dart';
 import '../../family/application/family_providers.dart';
 import '../../invite/presentation/invite_section.dart';
+import '../../recurring/presentation/recurring_section.dart';
 
 /// Home: the family's expenses, newest first, with a button to log another.
 /// Balance, approvals and invites land here next.
@@ -77,6 +78,7 @@ class HomePage extends ConsumerWidget {
                   ),
                   const InviteSection(),
                   const BalanceSection(),
+                  const RecurringSection(),
                   ...ledger.when(
                     data: (state) => _expenses(context, family, state.expenses),
                     loading: () => const [

@@ -9,6 +9,8 @@ import 'features/billing/application/billing_controller.dart';
 import 'features/billing/application/play_billing_export_access.dart';
 import 'features/billing/data/play_billing_store.dart';
 import 'features/export/application/export_access.dart';
+import 'features/recurring/application/recurring_providers.dart';
+import 'features/recurring/data/reminder_scheduler.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -20,6 +22,9 @@ Future<void> main() async {
     ProviderScope(
       overrides: [
         billingStoreProvider.overrideWithValue(PlayBillingStore()),
+        reminderSchedulerProvider.overrideWithValue(
+          LocalNotificationsReminderScheduler(),
+        ),
         exportAccessProvider.overrideWith(playBillingExportAccessFactory),
       ],
       child: const FairtrailApp(),
