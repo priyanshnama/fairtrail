@@ -90,6 +90,30 @@ void main() {
     expect(find.text('Pending'), findsOneWidget);
   });
 
+  testWidgets('a custom category is saved namespaced with its label', (
+    tester,
+  ) async {
+    await _openAddExpense(tester);
+    await tester.enterText(find.widgetWithText(TextFormField, 'Amount'), '12');
+    await tester.ensureVisible(find.byKey(const Key('add-category')));
+    await tester.tap(find.byKey(const Key('add-category')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const Key('new-category-name')),
+      'Swim Club',
+    );
+    await tester.tap(find.text('Add'));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(ChoiceChip, 'Swim Club'), findsOneWidget);
+    await _tapSave(tester);
+
+    final p = _savedPayload();
+    expect(p['category'], 'custom:swim-club');
+    expect(p['category_label'], 'Swim Club');
+    // Home shows the label, not the wire value.
+    expect(find.text('Swim Club'), findsOneWidget);
+  });
+
   testWidgets('a receipt photo is uploaded and its hash goes in the payload', (
     tester,
   ) async {

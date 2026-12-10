@@ -50,13 +50,7 @@ void main() {
   test('a correction with a new photo replaces the current receipt only', () {
     final e = foldLedger([
       _event(1, EventType.expenseCreated, 'a', receipt: 'f/1.png'),
-      _event(
-        2,
-        EventType.expenseCorrected,
-        'a',
-        ref: 'e1',
-        receipt: 'f/2.png',
-      ),
+      _event(2, EventType.expenseCorrected, 'a', ref: 'e1', receipt: 'f/2.png'),
     ]).expenses.single;
     expect(e.original.receiptPath, 'f/1.png');
     expect(e.current.receiptPath, 'f/2.png');

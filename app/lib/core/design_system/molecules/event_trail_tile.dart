@@ -32,7 +32,11 @@ class EventTrailTile extends StatelessWidget {
             child: Column(
               children: [
                 const SizedBox(height: 6),
-                Icon(Icons.circle, size: 10, color: Theme.of(context).colorScheme.primary),
+                Icon(
+                  Icons.circle,
+                  size: 10,
+                  color: Theme.of(context).colorScheme.primary,
+                ),
                 if (!isLast)
                   Expanded(
                     child: Container(width: 2, color: theme.dividerColor),

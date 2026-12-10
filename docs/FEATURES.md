@@ -53,11 +53,11 @@ Guiding rules from the brief:
 - [ ] Full history search (listed as a Pro benefit; basic version may need to ship with V1 Pro)
 - [ ] Notifications (new expense, approval, dispute)
 - [ ] Multiple currencies
-- [ ] Custom categories
+- [x] Custom categories (inline in expense payloads, no migration; see docs/plans/2026-12-10-dark-mode-and-custom-categories.md)
 - [ ] Recurring expenses and reminders
 - [ ] Charts and summaries
 - [ ] iPhone version (Flutter project already includes iOS)
-- [ ] Dark mode
+- [x] Dark mode
 - [ ] Lawyer / mediator paid view of a client's record
 - [ ] Couples and flatmates mode: recurring rent and bills, no daily limits, private spending mode
 

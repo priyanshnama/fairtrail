@@ -9,7 +9,6 @@ import '../../../core/routing/app_router.dart';
 import '../../../domain/events/event_type.dart';
 import '../../../domain/events/expense_payload.dart';
 import '../../../domain/models/expense.dart';
-import '../../../domain/models/expense_category.dart';
 import '../../../domain/models/family.dart';
 import '../../../domain/services/money.dart';
 import '../../../domain/services/version_diff.dart';
@@ -245,10 +244,10 @@ class _BodyState extends ConsumerState<_Body> {
 }
 
 List<Widget> _valueLines(Family family, ExpenseVersion v, bool youPaid) => [
-  Text(v.description ?? ExpenseCategory.fromWire(v.category).label),
+  Text(v.description ?? v.categoryName),
   Text('Child: ${_childName(family, v.childId)}'),
   Text('Date: ${_formatDate(v.date)}'),
-  Text('Category: ${ExpenseCategory.fromWire(v.category).label}'),
+  Text('Category: ${v.categoryName}'),
   Text(
     '${youPaid ? 'Payer' : 'Other parent (payer)'} covers '
     '${v.payerSharePercent}%',
@@ -268,7 +267,7 @@ List<EventTrailItem> _trailItems(Expense e, Family family, String userId) {
       if (ev.type == EventType.expenseCreated) {
         details.add(
           '${formatMinor(v.amountMinor, v.currency)} · '
-          '${ExpenseCategory.fromWire(v.category).label}',
+          '${v.categoryName}',
         );
         if (e.wasCorrected) title = 'Created (original)';
       } else {

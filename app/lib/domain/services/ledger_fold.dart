@@ -156,6 +156,7 @@ ExpenseVersion? _parseVersion(LedgerEvent e) {
     if (dateText is! String) return null;
     final d = DateTime.parse(dateText);
     final description = p['description'];
+    final categoryLabel = p['category_label'];
     return ExpenseVersion(
       eventId: e.id,
       recordedAt: e.createdAt,
@@ -164,6 +165,9 @@ ExpenseVersion? _parseVersion(LedgerEvent e) {
       date: DateTime.utc(d.year, d.month, d.day),
       childId: childId,
       category: category,
+      categoryLabel: categoryLabel is String && categoryLabel.isNotEmpty
+          ? categoryLabel
+          : null,
       description: description is String && description.isNotEmpty
           ? description
           : null,

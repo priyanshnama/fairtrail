@@ -18,6 +18,7 @@ String buildExpensePayload({
   required DateTime date,
   required String childId,
   required String category,
+  String? categoryLabel,
   required int payerSharePercent,
   String? description,
   String? receiptHash,
@@ -32,6 +33,9 @@ String buildExpensePayload({
         '${date.year.toString().padLeft(4, '0')}-${two(date.month)}-${two(date.day)}',
     'child_id': childId,
     'category': category,
+    'category_label': ?(category.startsWith('custom:')
+        ? categoryLabel?.trim()
+        : null),
     'payer_share_percent': payerSharePercent,
     'description': ?note,
     'receipt_sha256': ?receiptHash,

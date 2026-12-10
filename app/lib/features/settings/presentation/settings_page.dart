@@ -31,10 +31,7 @@ class SettingsPage extends ConsumerWidget {
                 ref.read(themeModeProvider.notifier).set(s.first),
           ),
           const SizedBox(height: AppSpacing.sm),
-          Text(
-            'Saved on this device only.',
-            style: theme.textTheme.bodySmall,
-          ),
+          Text('Saved on this device only.', style: theme.textTheme.bodySmall),
         ],
       ),
     );
