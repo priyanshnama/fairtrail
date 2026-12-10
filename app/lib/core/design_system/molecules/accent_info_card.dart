@@ -29,69 +29,74 @@ class AccentInfoCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.palette;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      padding: const EdgeInsets.all(AppSpacing.lg),
       decoration: BoxDecoration(
         color: p.accentSoft,
         borderRadius: BorderRadius.circular(AppRadii.card),
       ),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(color: p.accent, shape: BoxShape.circle),
-            child: Icon(icon, color: p.onAccent, size: 20),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(title, style: AppText.bodyStrong.copyWith(color: p.ink)),
-                const SizedBox(height: AppSpacing.xxs),
-                Text(
-                  body,
-                  style: AppText.caption.copyWith(color: p.onAccentSoft),
+          Row(
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: p.accent,
+                  shape: BoxShape.circle,
                 ),
-                if (error != null)
-                  Padding(
-                    padding: const EdgeInsets.only(top: AppSpacing.xs),
-                    child: Text(
-                      error!,
-                      style: AppText.caption.copyWith(color: p.danger),
-                    ),
-                  ),
-              ],
+                child: Icon(icon, color: p.onAccent, size: 20),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  title,
+                  style: AppText.bodyStrong.copyWith(color: p.ink),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          Text(body, style: AppText.caption.copyWith(color: p.onAccentSoft)),
+          if (error != null)
+            Padding(
+              padding: const EdgeInsets.only(top: AppSpacing.xs),
+              child: Text(
+                error!,
+                style: AppText.caption.copyWith(color: p.danger),
+              ),
             ),
-          ),
-          const SizedBox(width: 12),
-          Material(
-            color: p.ink,
-            shape: const StadiumBorder(),
-            child: InkWell(
-              customBorder: const StadiumBorder(),
-              onTap: busy ? null : onAction,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 10,
+          const SizedBox(height: AppSpacing.md),
+          SizedBox(
+            width: double.infinity,
+            child: Material(
+              color: p.ink,
+              shape: const StadiumBorder(),
+              child: InkWell(
+                customBorder: const StadiumBorder(),
+                onTap: busy ? null : onAction,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  child: Center(
+                    child: busy
+                        ? SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: p.ground,
+                            ),
+                          )
+                        : Text(
+                            actionLabel,
+                            style: AppText.label.copyWith(
+                              color: p.ground,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                  ),
                 ),
-                child: busy
-                    ? SizedBox(
-                        width: 16,
-                        height: 16,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: p.ground,
-                        ),
-                      )
-                    : Text(
-                        actionLabel,
-                        style: AppText.label.copyWith(
-                          color: p.ground,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
               ),
             ),
           ),

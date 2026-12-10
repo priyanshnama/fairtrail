@@ -78,7 +78,7 @@ class _SearchPageState extends ConsumerState<SearchPage> {
   Widget build(BuildContext context) {
     final allowed = ref.watch(canSearchHistoryProvider);
     return Scaffold(
-      appBar: AppBar(title: const Text('Search history')),
+      appBar: AppBar(title: const Text('Expenses')),
       body: allowed ? _body(context) : _locked(context),
     );
   }

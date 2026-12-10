@@ -89,9 +89,11 @@ void main() {
     expect(find.text('Nothing due in the next two weeks.'), findsOneWidget);
   });
 
-  testWidgets('shows a setup link when there are no templates', (tester) async {
+  testWidgets('shows no recurring section when there are no templates', (
+    tester,
+  ) async {
     await _pump(tester);
-    expect(find.text('Set up a recurring expense'), findsOneWidget);
+    expect(find.text('Set up a recurring expense'), findsNothing);
   });
 
   testWidgets('Log this now pre-fills; saving tags the expense and clears it', (
@@ -141,7 +143,7 @@ void main() {
     tester,
   ) async {
     await _pump(tester);
-    await tester.tap(find.text('Set up a recurring expense'));
+    await tester.tap(find.text('Recurring'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('New recurring'));
     await tester.pumpAndSettle();

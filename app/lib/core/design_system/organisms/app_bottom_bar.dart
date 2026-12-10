@@ -33,26 +33,38 @@ class AppBottomBar extends StatelessWidget {
   Widget _item(BuildContext context, int i) {
     final p = context.palette;
     final selected = i == currentIndex;
-    final color = selected ? p.onBrandSoft : p.muted;
     return Expanded(
       child: InkWell(
+        borderRadius: BorderRadius.circular(24),
         onTap: () => onSelected(i),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 4),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(items[i].icon, color: color),
-              const SizedBox(height: 4),
-              Text(
-                items[i].label,
-                style: AppText.pill.copyWith(
-                  color: color,
-                  fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
-                ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 180),
+              width: 52,
+              height: 30,
+              decoration: BoxDecoration(
+                color: selected ? p.brandSoft : Colors.transparent,
+                borderRadius: BorderRadius.circular(15),
               ),
-            ],
-          ),
+              child: Icon(
+                items[i].icon,
+                size: 22,
+                color: selected ? p.onBrandSoft : p.muted,
+              ),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              items[i].label,
+              maxLines: 1,
+              style: AppText.pill.copyWith(
+                color: selected ? p.onBrandSoft : p.muted,
+                fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -62,57 +74,54 @@ class AppBottomBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.palette;
     final half = items.length ~/ 2;
-    return Container(
-      decoration: BoxDecoration(
-        color: p.card,
-        border: Border(top: BorderSide(color: p.hairlineSoft)),
-      ),
-      child: SafeArea(
-        top: false,
-        child: SizedBox(
-          height: 80,
-          child: Stack(
-            clipBehavior: Clip.none,
-            alignment: Alignment.topCenter,
-            children: [
-              Padding(
-                padding: const EdgeInsets.only(top: 10),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    for (var i = 0; i < half; i++) _item(context, i),
-                    const SizedBox(width: 88),
-                    for (var i = half; i < items.length; i++) _item(context, i),
-                  ],
-                ),
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+        child: Container(
+          height: 72,
+          decoration: BoxDecoration(
+            color: p.card,
+            borderRadius: BorderRadius.circular(36),
+            border: Border.all(color: p.hairlineSoft),
+            boxShadow: [
+              BoxShadow(
+                color: p.ink.withValues(alpha: 0.10),
+                blurRadius: 24,
+                offset: const Offset(0, 8),
               ),
-              Positioned(
-                top: -30,
-                child: Semantics(
-                  button: true,
-                  label: addLabel,
-                  child: GestureDetector(
-                    onTap: onAdd,
-                    child: Container(
-                      width: 64,
-                      height: 64,
-                      decoration: BoxDecoration(
-                        color: p.accent,
-                        shape: BoxShape.circle,
-                        border: Border.all(color: p.ground, width: 5),
-                        boxShadow: [
-                          BoxShadow(
-                            color: p.accent.withValues(alpha: 0.5),
-                            blurRadius: 20,
-                            offset: const Offset(0, 8),
-                          ),
-                        ],
-                      ),
-                      child: Icon(Icons.add, color: p.onAccent, size: 30),
+            ],
+          ),
+          child: Row(
+            children: [
+              const SizedBox(width: 6),
+              for (var i = 0; i < half; i++) _item(context, i),
+              Semantics(
+                button: true,
+                label: addLabel,
+                child: GestureDetector(
+                  onTap: onAdd,
+                  child: Container(
+                    width: 56,
+                    height: 56,
+                    margin: const EdgeInsets.symmetric(horizontal: 6),
+                    decoration: BoxDecoration(
+                      color: p.accent,
+                      shape: BoxShape.circle,
+                      boxShadow: [
+                        BoxShadow(
+                          color: p.accent.withValues(alpha: 0.45),
+                          blurRadius: 14,
+                          offset: const Offset(0, 5),
+                        ),
+                      ],
                     ),
+                    child: Icon(Icons.add, color: p.onAccent, size: 28),
                   ),
                 ),
               ),
+              for (var i = half; i < items.length; i++) _item(context, i),
+              const SizedBox(width: 6),
             ],
           ),
         ),

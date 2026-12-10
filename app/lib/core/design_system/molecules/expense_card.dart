@@ -48,6 +48,7 @@ class ExpenseCard extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.all(14),
           child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               CategoryTile(icon: categoryIcon, tone: categoryTone),
               const SizedBox(width: 12),
@@ -55,11 +56,20 @@ class ExpenseCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppText.cardTitle.copyWith(color: p.ink),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: Text(
+                            title,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppText.cardTitle.copyWith(color: p.ink),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        AmountText(amount),
+                      ],
                     ),
                     const SizedBox(height: AppSpacing.xxs),
                     Row(
@@ -82,17 +92,10 @@ class ExpenseCard extends StatelessWidget {
                         ],
                       ],
                     ),
+                    const SizedBox(height: 8),
+                    StatusPill(kind: status, label: statusLabel),
                   ],
                 ),
-              ),
-              const SizedBox(width: 12),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  AmountText(amount),
-                  const SizedBox(height: 6),
-                  StatusPill(kind: status, label: statusLabel),
-                ],
               ),
             ],
           ),

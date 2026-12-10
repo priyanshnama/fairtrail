@@ -147,7 +147,7 @@ class AppTheme {
         backgroundColor: p.accent,
         foregroundColor: p.onAccent,
         elevation: 4,
-        shape: const CircleBorder(),
+        shape: const StadiumBorder(),
       ),
       chipTheme: ChipThemeData(
         backgroundColor: p.card,

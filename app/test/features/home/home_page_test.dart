@@ -82,7 +82,7 @@ void main() {
     await tester.tap(
       find.descendant(
         of: find.byType(AppBottomBar),
-        matching: find.text('Search'),
+        matching: find.text('Expenses'),
       ),
     );
     await tester.pumpAndSettle();

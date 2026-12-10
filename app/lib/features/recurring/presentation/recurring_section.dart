@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/design_system/molecules/due_item_tile.dart';
+import '../../../core/design_system/molecules/section_header.dart';
 import '../../../core/design_system/tokens/app_tokens.dart';
 import '../../../core/routing/app_router.dart';
 import '../../../domain/services/recurring_schedule.dart';
@@ -39,45 +40,20 @@ class RecurringSection extends ConsumerWidget {
     if (family == null || !templates.hasValue) return const SizedBox.shrink();
     final items = ref.watch(recurringDueProvider);
     final hasAny = templates.value!.any((t) => !t.ended);
-    if (!hasAny) {
-      return Padding(
-        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-        child: Align(
-          alignment: Alignment.centerLeft,
-          child: TextButton.icon(
-            onPressed: () => context.push(AppRoutes.recurring),
-            icon: const Icon(Icons.event_repeat),
-            label: const Text('Set up a recurring expense'),
-          ),
-        ),
-      );
-    }
-    final theme = Theme.of(context);
+    if (!hasAny) return const SizedBox.shrink();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.lg,
-            AppSpacing.md,
-            AppSpacing.sm,
-            0,
-          ),
-          child: Row(
-            children: [
-              Expanded(
-                child: Text('Recurring', style: theme.textTheme.titleMedium),
-              ),
-              TextButton(
-                onPressed: () => context.push(AppRoutes.recurring),
-                child: const Text('Manage'),
-              ),
-            ],
-          ),
+        const SizedBox(height: AppSpacing.md),
+        SectionHeader(
+          title: 'Recurring',
+          actionLabel: 'Manage',
+          onAction: () => context.push(AppRoutes.recurring),
         ),
+        const SizedBox(height: AppSpacing.sm),
         if (items.isEmpty)
           const Padding(
-            padding: EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+            padding: EdgeInsets.only(bottom: AppSpacing.sm),
             child: Text('Nothing due in the next two weeks.'),
           ),
         for (final i in items)

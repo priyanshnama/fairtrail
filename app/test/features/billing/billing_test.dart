@@ -206,7 +206,9 @@ void main() {
     testWidgets('unavailable store disables buying and explains', (t) async {
       await pump(t, FakeBillingStore()..available = false);
       expect(find.byKey(const Key('billing-message')), findsOneWidget);
-      final btn = t.widget<PillButton>(find.byType(PillButton));
+      final btn = t.widget<PillButton>(
+        find.widgetWithText(PillButton, 'Continue with Pro, yearly'),
+      );
       expect(btn.onPressed, isNull);
     });
 

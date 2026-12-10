@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -6,6 +7,7 @@ import '../../../core/design_system/atoms/pill_button.dart';
 import '../../../core/design_system/tokens/app_tokens.dart';
 import '../../../core/design_system/tokens/app_typography.dart';
 import '../application/billing_controller.dart';
+import '../application/play_billing_export_access.dart';
 import '../data/billing_store.dart';
 
 /// Explains the PDF export options. Logging stays free; only export is paid.
@@ -166,6 +168,24 @@ class _PaywallPageState extends ConsumerState<PaywallPage> {
                     'not legal advice.',
                     style: AppText.caption.copyWith(color: p.muted),
                   ),
+                  if (kDebugMode) ...[
+                    const SizedBox(height: AppSpacing.lg),
+                    PillButton(
+                      key: const Key('test-unlock-export'),
+                      label: 'Test: export without paying',
+                      variant: PillButtonVariant.secondary,
+                      onPressed: () {
+                        ref.read(testExportUnlockProvider.notifier).unlock();
+                        context.pop();
+                      },
+                    ),
+                    const SizedBox(height: AppSpacing.xs),
+                    Text(
+                      'Debug builds only. Not shown in the released app.',
+                      textAlign: TextAlign.center,
+                      style: AppText.caption.copyWith(color: p.muted),
+                    ),
+                  ],
                 ],
               ),
             ),

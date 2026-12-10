@@ -43,7 +43,11 @@ class HomePage extends ConsumerWidget {
           : AppBottomBar(
               items: const [
                 BottomBarItem(icon: Icons.home_rounded, label: 'Home'),
-                BottomBarItem(icon: Icons.search, label: 'Search'),
+                BottomBarItem(
+                  icon: Icons.receipt_long_outlined,
+                  label: 'Expenses',
+                ),
+                BottomBarItem(icon: Icons.event_repeat, label: 'Recurring'),
                 BottomBarItem(icon: Icons.person_outline, label: 'Profile'),
               ],
               currentIndex: 0,
@@ -52,6 +56,8 @@ class HomePage extends ConsumerWidget {
                   case 1:
                     context.push(AppRoutes.search);
                   case 2:
+                    context.push(AppRoutes.recurring);
+                  case 3:
                     context.push(AppRoutes.profile);
                 }
               },
@@ -105,14 +111,6 @@ class HomePage extends ConsumerWidget {
                         const SizedBox(width: 10),
                         const Expanded(
                           child: ExportPdfAction(asQuickAction: true),
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: QuickAction(
-                            icon: Icons.event_repeat,
-                            label: 'Recurring',
-                            onTap: () => context.push(AppRoutes.recurring),
-                          ),
                         ),
                       ],
                     ),
