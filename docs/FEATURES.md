@@ -51,7 +51,7 @@ Guiding rules from the brief:
 ## Later
 
 - [x] Full history search (text, child, category, status, date, payer; matches corrected values; free for now, one switch in `search_access.dart` makes it Pro)
-- [ ] Notifications (new expense, approval, dispute)
+- [x] Notifications (new expense, approval, dispute, paid): built; needs owner setup and approval of FCM as transport, see `docs/plans/2026-12-10-notifications.md`
 - [ ] Multiple currencies
 - [x] Custom categories (inline in expense payloads, no migration; see docs/plans/2026-12-10-dark-mode-and-custom-categories.md)
 - [ ] Recurring expenses and reminders

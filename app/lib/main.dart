@@ -12,6 +12,8 @@ import 'features/billing/data/play_billing_store.dart';
 import 'features/export/application/export_access.dart';
 import 'features/settings/application/theme_mode_controller.dart';
 import 'features/settings/data/theme_mode_store.dart';
+import 'features/notifications/application/notifications_controller.dart';
+import 'features/notifications/data/push_service.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -20,6 +22,7 @@ Future<void> main() async {
     publishableKey: AppConfig.supabaseKey,
   );
   final prefs = await SharedPreferences.getInstance();
+  final push = await FcmPushService.tryCreate();
   runApp(
     ProviderScope(
       overrides: [
@@ -27,6 +30,7 @@ Future<void> main() async {
           SharedPreferencesThemeModeStore(prefs),
         ),
         billingStoreProvider.overrideWithValue(PlayBillingStore()),
+        pushServiceProvider.overrideWithValue(push),
         exportAccessProvider.overrideWith(playBillingExportAccessFactory),
       ],
       child: const FairtrailApp(),
@@ -39,6 +43,7 @@ class FairtrailApp extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    ref.watch(notificationOpenerProvider);
     return MaterialApp.router(
       title: 'Fairtrail',
       debugShowCheckedModeBanner: false,
