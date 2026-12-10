@@ -12,6 +12,7 @@ import '../../../domain/services/money.dart';
 import '../../auth/application/auth_providers.dart';
 import '../../expenses/application/expense_providers.dart';
 import '../../family/application/family_providers.dart';
+import '../../invite/presentation/invite_section.dart';
 
 /// Home: the family's expenses, newest first, with a button to log another.
 /// Balance, approvals and invites land here next.
@@ -45,7 +46,11 @@ class HomePage extends ConsumerWidget {
       body: family == null
           ? const SizedBox.shrink()
           : RefreshIndicator(
-              onRefresh: () async => ref.refresh(ledgerStateProvider.future),
+              onRefresh: () async {
+                ref.invalidate(familyProvider);
+                ref.invalidate(ledgerStateProvider);
+                await ref.read(ledgerStateProvider.future);
+              },
               child: ListView(
                 padding: const EdgeInsets.only(bottom: 96),
                 children: [
@@ -67,6 +72,7 @@ class HomePage extends ConsumerWidget {
                       ],
                     ),
                   ),
+                  const InviteSection(),
                   ...ledger.when(
                     data: (state) => _expenses(context, family, state.expenses),
                     loading: () => const [

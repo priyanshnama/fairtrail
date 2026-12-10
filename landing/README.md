@@ -5,6 +5,7 @@ Static page (`index.html`, `style.css`, `app.js`) plus two Cloudflare Pages Func
 ## Deploy (Cloudflare Pages)
 - Connect the `priyanshnama/fairtrail` repo; set **Root directory** to `landing`, no build command, output directory `.`
 - Add custom domain `fairtrail.ganax.app`
+- `_redirects` serves `/join/<code>` from `join/index.html` (invite links, noindex)
 - Create a KV namespace and bind it to the Pages project as `FAIRTRAIL` (Settings → Functions → KV namespace bindings)
 
 ## Reading results

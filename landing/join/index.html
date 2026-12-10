@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Join a family on Fairtrail</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%230f4c4a'/><path d='M8 21l5-6 4 3 7-9' fill='none' stroke='%23f2b84b' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/></svg>">
+<link rel="stylesheet" href="/style.css">
+<style>
+  .join{max-width:560px;margin:0 auto;padding:48px 20px}
+  .code{display:block;width:100%;margin:12px 0;padding:14px;border:1px solid var(--line);border-radius:var(--radius);background:#fff;font:600 .95rem/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;word-break:break-all;color:var(--ink)}
+  .join-steps{padding-left:1.2em}
+  .join-steps li{margin:.4em 0}
+  .note{color:var(--muted);font-size:.92rem}
+</style>
+</head>
+<body>
+<main class="join">
+  <p class="brand" style="margin-bottom:24px">
+    <svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#0f4c4a"/><path d="M8 21l5-6 4 3 7-9" fill="none" stroke="#f2b84b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    Fairtrail
+  </p>
+
+  <div id="valid" hidden>
+    <h1 style="font-size:2rem">You have been invited</h1>
+    <p>The other parent invited you to share a record of your child's expenses on Fairtrail. It is free for you to join.</p>
+    <p><strong>Your invite code</strong></p>
+    <code class="code" id="code"></code>
+    <button class="btn" id="copy" type="button">Copy code</button>
+
+    <h2 style="font-size:1.2rem;margin-top:32px">How to join</h2>
+    <ol class="join-steps">
+      <li>Open the Fairtrail app on your phone and sign in with Google.</li>
+      <li>On the first screen, tap <strong>The other parent invited me</strong>.</li>
+      <li>Paste the code and tap <strong>Join family</strong>.</li>
+    </ol>
+    <p class="note">The invite works once and expires after 7 days. Only share it with the other parent.</p>
+    <p class="note">Fairtrail is in early access and is not on Google Play yet. If you do not have the app, ask the person who invited you how to get it, or <a href="/">join the early-access list</a>.</p>
+  </div>
+
+  <div id="invalid" hidden>
+    <h1 style="font-size:2rem">This invite link is not valid</h1>
+    <p>Ask the other parent to send you a new invite from the Fairtrail app.</p>
+    <p><a href="/">About Fairtrail</a></p>
+  </div>
+</main>
+
+<script>
+  // The code is the last part of /join/<code>, or ?token=<code>. It stays in
+  // this page; nothing is sent anywhere.
+  (function () {
+    var fromPath = location.pathname.split('/').filter(Boolean).pop();
+    var fromQuery = new URLSearchParams(location.search).get('token');
+    var token = [fromPath, fromQuery].map(function (v) {
+      return (v || '').toLowerCase();
+    }).find(function (v) { return /^[0-9a-f]{36}$/.test(v); });
+
+    if (!token) {
+      document.getElementById('invalid').hidden = false;
+      return;
+    }
+    document.getElementById('valid').hidden = false;
+    document.getElementById('code').textContent = token;
+    var btn = document.getElementById('copy');
+    btn.addEventListener('click', function () {
+      var done = function () {
+        btn.textContent = 'Copied';
+        setTimeout(function () { btn.textContent = 'Copy code'; }, 2000);
+      };
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(token).then(done, function () {});
+      }
+    });
+  })();
+</script>
+</body>
+</html>

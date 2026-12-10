@@ -9,6 +9,8 @@ import 'package:fairtrail/features/auth/data/auth_repository.dart';
 import 'package:fairtrail/features/expenses/data/ledger_repository.dart';
 import 'package:fairtrail/features/expenses/data/receipt_image.dart';
 import 'package:fairtrail/features/family/data/family_repository.dart';
+import 'package:fairtrail/features/invite/data/invite_repository.dart';
+import 'package:fairtrail/features/invite/data/share_service.dart';
 
 class FakeAuthRepository implements AuthRepository {
   // A private field cannot be a named initializing formal.
@@ -138,4 +140,48 @@ class FakeLedgerRepository implements LedgerRepository {
   @override
   Future<String> receiptUrl(String path) async =>
       'https://example.invalid/$path';
+}
+
+class FakeShareService implements ShareService {
+  final shared = <String>[];
+
+  @override
+  Future<void> shareText(String text) async => shared.add(text);
+}
+
+class FakeInviteRepository implements InviteRepository {
+  FakeInviteRepository(this._families);
+
+  final FakeFamilyRepository _families;
+  Invite? open;
+  int created = 0;
+  InviteFailure? acceptFails;
+  final accepted = <String>[];
+
+  static const token = 'a1b2c3d4e5f60718293a4b5c6d7e8f901234';
+
+  @override
+  Future<Invite?> fetchOpenInvite(String familyId) async => open;
+
+  @override
+  Future<Invite> createInvite(String familyId) async {
+    created++;
+    return open = Invite(token: token, expiresAt: DateTime.utc(2026, 12, 17));
+  }
+
+  @override
+  Future<void> acceptInvite(String token) async {
+    if (acceptFails != null) throw acceptFails!;
+    accepted.add(token);
+    // Joining makes the other parent's family appear for this user.
+    _families.family = const Family(
+      id: 'fam-9',
+      defaultSplitA: 60,
+      children: [Child(id: 'c0', name: 'Ava')],
+      members: [
+        FamilyMember(userId: 'someone-else', role: ParentRole.parentA),
+        FamilyMember(userId: 'user-1', role: ParentRole.parentB),
+      ],
+    );
+  }
 }

@@ -8,6 +8,7 @@ import '../../features/expenses/presentation/add_expense_page.dart';
 import '../../features/family/application/family_providers.dart';
 import '../../features/family/presentation/family_setup_page.dart';
 import '../../features/home/presentation/home_page.dart';
+import '../../features/invite/presentation/join_page.dart';
 
 class AppRoutes {
   const AppRoutes._();
@@ -15,6 +16,7 @@ class AppRoutes {
   static const loading = '/loading';
   static const auth = '/auth';
   static const familySetup = '/family/setup';
+  static const join = '/join';
   static const home = '/';
   static const addExpense = '/expenses/new';
 }
@@ -34,12 +36,17 @@ String? redirectFor({
 
   if (family.isLoading && !family.hasValue) return goto(AppRoutes.loading);
   if (family.hasError) return goto(AppRoutes.loading);
-  if (family.value == null) return goto(AppRoutes.familySetup);
+  if (family.value == null) {
+    // The invited parent joins instead of setting up a family of their own.
+    if (location == AppRoutes.join) return null;
+    return goto(AppRoutes.familySetup);
+  }
 
   // Signed in with a family: keep the user off the entry screens.
   if (location == AppRoutes.auth ||
       location == AppRoutes.loading ||
-      location == AppRoutes.familySetup) {
+      location == AppRoutes.familySetup ||
+      location == AppRoutes.join) {
     return AppRoutes.home;
   }
   return null;
@@ -65,6 +72,11 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.familySetup,
         builder: (_, _) => const FamilySetupPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.join,
+        builder: (_, state) =>
+            JoinPage(initialToken: state.uri.queryParameters['token']),
       ),
       GoRoute(path: AppRoutes.home, builder: (_, _) => const HomePage()),
       GoRoute(

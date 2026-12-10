@@ -44,4 +44,13 @@ void main() {
     final err = AsyncError<Object?>('x', StackTrace.empty);
     expect(go(signedIn, err, '/'), AppRoutes.loading);
   });
+
+  test('the join screen is open to a signed-in user without a family', () {
+    expect(go(signedIn, noFamily, AppRoutes.join), isNull);
+    expect(go(signedOut, noFamily, AppRoutes.join), AppRoutes.auth);
+  });
+
+  test('a user with a family is sent home from the join screen', () {
+    expect(go(signedIn, hasFamily, AppRoutes.join), AppRoutes.home);
+  });
 }

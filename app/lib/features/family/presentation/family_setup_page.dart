@@ -1,10 +1,12 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/design_system/atoms/app_button.dart';
 import '../../../core/design_system/organisms/children_editor.dart';
 import '../../../core/design_system/organisms/split_picker.dart';
 import '../../../core/design_system/tokens/app_tokens.dart';
+import '../../../core/routing/app_router.dart';
 import '../application/family_providers.dart';
 
 /// First-run screen: name the children and set the agreed split.
@@ -110,6 +112,13 @@ class _FamilySetupPageState extends ConsumerState<FamilySetupPage> {
                       label: 'Continue',
                       busy: _busy,
                       onPressed: _submit,
+                    ),
+                    const SizedBox(height: AppSpacing.sm),
+                    TextButton(
+                      onPressed: _busy
+                          ? null
+                          : () => context.go(AppRoutes.join),
+                      child: const Text('The other parent invited me'),
                     ),
                   ],
                 ),
