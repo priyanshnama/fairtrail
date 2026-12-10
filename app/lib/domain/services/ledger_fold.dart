@@ -66,11 +66,15 @@ LedgerState foldLedger(Iterable<LedgerEvent> events) {
           skip(e, 'only the payer can correct an expense');
           continue;
         }
-        final version = _parseVersion(e);
-        if (version == null) {
+        final parsed = _parseVersion(e);
+        if (parsed == null) {
           skip(e, 'invalid expense details');
           continue;
         }
+        // A correction without a new photo keeps the receipt already on file.
+        final version = parsed.receiptPath != null
+            ? parsed
+            : parsed.withReceiptPath(b.versions.last.receiptPath);
         b.versions.add(version);
         b.status = ExpenseStatus.pending;
         b.disputeReason = null;
