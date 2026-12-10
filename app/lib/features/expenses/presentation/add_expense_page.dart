@@ -2,10 +2,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/design_system/atoms/app_button.dart';
-import '../../../core/design_system/atoms/app_text_field.dart';
+import '../../../core/design_system/atoms/pill_button.dart';
+import '../../../core/design_system/molecules/form_field_card.dart';
+import '../../../core/design_system/molecules/split_bar.dart';
 import '../../../core/design_system/organisms/split_picker.dart';
 import '../../../core/design_system/tokens/app_tokens.dart';
+import '../../../core/design_system/tokens/app_typography.dart';
 import '../../../domain/events/expense_payload.dart';
 import '../../../domain/models/expense_category.dart';
 import '../../../domain/events/event_type.dart';
@@ -92,6 +94,14 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
   static DateTime _today() {
     final n = DateTime.now();
     return DateTime(n.year, n.month, n.day);
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _amount.addListener(() {
+      if (mounted) setState(() {});
+    });
   }
 
   @override
@@ -218,12 +228,18 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
   Widget build(BuildContext context) {
     final family = ref.watch(familyProvider).value;
     final userId = ref.watch(authUserIdProvider).value;
-    final theme = Theme.of(context);
     if (family == null || userId == null) {
       return const Scaffold(body: SizedBox.shrink());
     }
     final childId = _childId ?? family.children.first.id;
     final share = _share ?? _defaultShare(family, userId);
+
+    final p = context.palette;
+    final amountMinor = parseAmountMinor(_amount.text);
+    final caption = amountMinor == null
+        ? 'You paid, so the other parent owes the rest.'
+        : 'You paid, so they owe you '
+              '${formatMinor(amountMinor * (100 - share) ~/ 100, _currency)}.';
 
     return Scaffold(
       appBar: AppBar(
@@ -238,128 +254,239 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
       body: SafeArea(
         child: Form(
           key: _form,
-          child: ListView(
-            padding: const EdgeInsets.all(AppSpacing.lg),
+          child: Column(
             children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: AppTextField(
+              Expanded(
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.gutter,
+                    AppSpacing.sm,
+                    AppSpacing.gutter,
+                    AppSpacing.lg,
+                  ),
+                  children: [
+                    _AmountCard(
                       controller: _amount,
-                      label: 'Amount',
-                      keyboardType: const TextInputType.numberWithOptions(
-                        decimal: true,
-                      ),
                       validator: _validAmount,
+                      currency: _currency,
+                      onCurrency: (v) => setState(() => _currency = v),
                     ),
-                  ),
-                  const SizedBox(width: AppSpacing.md),
-                  SizedBox(
-                    width: 110,
-                    child: DropdownButtonFormField<String>(
-                      key: const Key('currency'),
-                      initialValue: _currency,
-                      decoration: const InputDecoration(labelText: 'Currency'),
-                      items: [
-                        for (final c in supportedCurrencies)
-                          DropdownMenuItem(value: c, child: Text(c)),
+                    const SizedBox(height: AppSpacing.md),
+                    Text(
+                      'What was it for?',
+                      style: AppText.bodyStrong.copyWith(color: p.ink),
+                    ),
+                    const SizedBox(height: 10),
+                    Wrap(
+                      spacing: AppSpacing.sm,
+                      runSpacing: AppSpacing.sm,
+                      children: [
+                        for (final c in _categoryChoices())
+                          ChoiceChip(
+                            key: Key('category-${c.wire}'),
+                            label: Text(c.label),
+                            selected: _category.wire == c.wire,
+                            onSelected: (_) => setState(() => _category = c),
+                          ),
+                        ActionChip(
+                          key: const Key('add-category'),
+                          avatar: const Icon(Icons.add, size: 18),
+                          label: const Text('New'),
+                          onPressed: _addCategory,
+                        ),
                       ],
-                      onChanged: (v) => setState(() => _currency = v!),
                     ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: AppSpacing.md),
-              if (family.children.length > 1) ...[
-                DropdownButtonFormField<String>(
-                  key: const Key('child'),
-                  initialValue: childId,
-                  decoration: const InputDecoration(labelText: 'Child'),
-                  items: [
-                    for (final c in family.children)
-                      DropdownMenuItem(value: c.id, child: Text(c.name)),
+                    const SizedBox(height: AppSpacing.md),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: FormFieldCard(
+                            label: 'For',
+                            child: family.children.length > 1
+                                ? DropdownButtonHideUnderline(
+                                    child: DropdownButton<String>(
+                                      key: const Key('child'),
+                                      value: childId,
+                                      isDense: true,
+                                      isExpanded: true,
+                                      items: [
+                                        for (final c in family.children)
+                                          DropdownMenuItem(
+                                            value: c.id,
+                                            child: Text(c.name),
+                                          ),
+                                      ],
+                                      onChanged: (v) =>
+                                          setState(() => _childId = v),
+                                    ),
+                                  )
+                                : Text(
+                                    family.children.first.name,
+                                    style: AppText.bodyStrong.copyWith(
+                                      color: p.ink,
+                                    ),
+                                  ),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: FormFieldCard(
+                            label: 'Date',
+                            value: _formatDate(_date),
+                            onTap: _pickDate,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    FormFieldCard(
+                      label: 'Note (optional)',
+                      child: TextField(
+                        key: const Key('note'),
+                        controller: _note,
+                        style: AppText.bodyStrong.copyWith(color: p.ink),
+                        decoration: const InputDecoration.collapsed(
+                          hintText: 'Add a note',
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    if (widget.correcting?.current.receiptPath != null &&
+                        _receipt == null)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                        child: Text(
+                          'The current receipt is kept unless you add a new '
+                          'one.',
+                          style: AppText.caption.copyWith(color: p.muted),
+                        ),
+                      ),
+                    _ReceiptField(
+                      image: _receipt,
+                      onPick: _pickReceipt,
+                      onRemove: () => setState(() => _receipt = null),
+                    ),
+                    const SizedBox(height: 18),
+                    SplitBar(
+                      yourShare: share,
+                      caption: caption,
+                      child: SplitPicker(
+                        yourShare: share,
+                        onChanged: (v) => setState(() => _share = v),
+                      ),
+                    ),
                   ],
-                  onChanged: (v) => setState(() => _childId = v),
                 ),
-                const SizedBox(height: AppSpacing.md),
-              ],
-              Text('Category', style: theme.textTheme.titleSmall),
-              const SizedBox(height: AppSpacing.sm),
-              Wrap(
-                spacing: AppSpacing.sm,
-                children: [
-                  for (final c in _categoryChoices())
-                    ChoiceChip(
-                      key: Key('category-${c.wire}'),
-                      label: Text(c.label),
-                      selected: _category.wire == c.wire,
-                      onSelected: (_) => setState(() => _category = c),
+              ),
+              Container(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.gutter,
+                  AppSpacing.sm,
+                  AppSpacing.gutter,
+                  AppSpacing.md,
+                ),
+                color: p.ground,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (_error != null)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                        child: Text(
+                          _error!,
+                          style: AppText.body.copyWith(color: p.danger),
+                        ),
+                      ),
+                    PillButton(
+                      label: widget.correcting == null
+                          ? 'Save expense'
+                          : 'Save correction',
+                      busy: _busy,
+                      onPressed: () => _submit(family, userId),
                     ),
-                  ActionChip(
-                    key: const Key('add-category'),
-                    avatar: const Icon(Icons.add, size: 18),
-                    label: const Text('New category'),
-                    onPressed: _addCategory,
-                  ),
-                ],
-              ),
-              const SizedBox(height: AppSpacing.md),
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.calendar_today_outlined),
-                title: const Text('Date'),
-                subtitle: Text(_formatDate(_date)),
-                onTap: _pickDate,
-              ),
-              AppTextField(controller: _note, label: 'Note (optional)'),
-              const SizedBox(height: AppSpacing.lg),
-              Text('Receipt', style: theme.textTheme.titleSmall),
-              const SizedBox(height: AppSpacing.sm),
-              if (widget.correcting?.current.receiptPath != null &&
-                  _receipt == null)
-                const Padding(
-                  padding: EdgeInsets.only(bottom: AppSpacing.sm),
-                  child: Text(
-                    'The current receipt is kept unless you add a new one.',
-                  ),
+                  ],
                 ),
-              _ReceiptField(
-                image: _receipt,
-                onPick: _pickReceipt,
-                onRemove: () => setState(() => _receipt = null),
-              ),
-              const SizedBox(height: AppSpacing.lg),
-              Text('Split', style: theme.textTheme.titleSmall),
-              SplitPicker(
-                yourShare: share,
-                onChanged: (v) => setState(() => _share = v),
-              ),
-              Text(
-                'You paid, so you cover $share% and the other parent owes '
-                '${100 - share}%.',
-                style: theme.textTheme.bodyMedium,
-              ),
-              if (_error != null) ...[
-                const SizedBox(height: AppSpacing.md),
-                Text(
-                  _error!,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: theme.colorScheme.error,
-                  ),
-                ),
-              ],
-              const SizedBox(height: AppSpacing.lg),
-              AppButton(
-                label: widget.correcting == null
-                    ? 'Save expense'
-                    : 'Save correction',
-                busy: _busy,
-                onPressed: () => _submit(family, userId),
               ),
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Large centred amount entry with a currency pill.
+class _AmountCard extends StatelessWidget {
+  const _AmountCard({
+    required this.controller,
+    required this.validator,
+    required this.currency,
+    required this.onCurrency,
+  });
+
+  final TextEditingController controller;
+  final FormFieldValidator<String> validator;
+  final String currency;
+  final ValueChanged<String> onCurrency;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    return Container(
+      padding: const EdgeInsets.all(22),
+      decoration: BoxDecoration(
+        color: p.card,
+        borderRadius: BorderRadius.circular(AppRadii.sheet),
+        border: Border.all(color: p.hairlineSoft),
+      ),
+      child: Column(
+        children: [
+          Text('How much?', style: AppText.label.copyWith(color: p.muted)),
+          const SizedBox(height: AppSpacing.sm),
+          TextFormField(
+            key: const Key('amount'),
+            controller: controller,
+            validator: validator,
+            textAlign: TextAlign.center,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            style: AppText.amountInput.copyWith(color: p.ink),
+            decoration: InputDecoration(
+              hintText: '0.00',
+              hintStyle: AppText.amountInput.copyWith(color: p.hairline),
+              filled: false,
+              border: InputBorder.none,
+              enabledBorder: InputBorder.none,
+              focusedBorder: InputBorder.none,
+              errorBorder: InputBorder.none,
+              focusedErrorBorder: InputBorder.none,
+              contentPadding: EdgeInsets.zero,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            decoration: BoxDecoration(
+              color: p.brandSoft,
+              borderRadius: BorderRadius.circular(AppRadii.pill),
+            ),
+            child: DropdownButtonHideUnderline(
+              child: DropdownButton<String>(
+                key: const Key('currency'),
+                value: currency,
+                isDense: true,
+                style: AppText.chip.copyWith(
+                  color: p.onBrandSoft,
+                  fontWeight: FontWeight.w700,
+                ),
+                items: [
+                  for (final c in supportedCurrencies)
+                    DropdownMenuItem(value: c, child: Text(c)),
+                ],
+                onChanged: (v) => onCurrency(v!),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -415,21 +542,67 @@ class _ReceiptField extends StatelessWidget {
     return Row(
       children: [
         Expanded(
-          child: OutlinedButton.icon(
-            onPressed: () => onPick(ReceiptSource.camera),
-            icon: const Icon(Icons.photo_camera_outlined),
-            label: const Text('Take photo'),
+          child: _ReceiptButton(
+            icon: Icons.photo_camera_outlined,
+            label: 'Take photo',
+            onTap: () => onPick(ReceiptSource.camera),
           ),
         ),
         const SizedBox(width: AppSpacing.sm),
         Expanded(
-          child: OutlinedButton.icon(
-            onPressed: () => onPick(ReceiptSource.gallery),
-            icon: const Icon(Icons.photo_library_outlined),
-            label: const Text('Choose'),
+          child: _ReceiptButton(
+            icon: Icons.photo_library_outlined,
+            label: 'Choose',
+            onTap: () => onPick(ReceiptSource.gallery),
           ),
         ),
       ],
+    );
+  }
+}
+
+class _ReceiptButton extends StatelessWidget {
+  const _ReceiptButton({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final shape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(AppRadii.field),
+      side: BorderSide(color: p.brandSecondary, width: 1.5),
+    );
+    return Semantics(
+      button: true,
+      label: label,
+      child: InkWell(
+        customBorder: shape,
+        onTap: onTap,
+        child: Ink(
+          decoration: ShapeDecoration(shape: shape),
+          padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 10),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, size: 20, color: p.onBrandSoft),
+              const SizedBox(width: AppSpacing.sm),
+              Flexible(
+                child: Text(
+                  label,
+                  style: AppText.bodyStrong.copyWith(color: p.onBrandSoft),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

@@ -1,3 +1,4 @@
+import 'package:fairtrail/core/design_system/atoms/pill_button.dart';
 import 'package:fairtrail/domain/events/event_type.dart';
 import 'package:fairtrail/domain/events/expense_payload.dart';
 import 'package:fairtrail/features/auth/application/auth_providers.dart';
@@ -74,6 +75,7 @@ void main() {
     expect(find.text('Created'), findsOneWidget);
     expect(find.text('You · 2026-12-10 08:01 UTC'), findsOneWidget);
     expect(find.text('No receipt attached.'), findsOneWidget);
+    expect(find.text('Nothing here can be edited or deleted'), findsOneWidget);
   });
 
   testWidgets('correcting appends a linked event; the original stays', (
@@ -83,13 +85,13 @@ void main() {
     await tester.tap(find.text('Correct'));
     await tester.pumpAndSettle();
 
-    final amount = find.widgetWithText(TextFormField, 'Amount');
+    final amount = find.byKey(const Key('amount'));
     expect(
       tester.widget<TextFormField>(amount).controller!.text,
       '25.50',
     ); // prefilled
     await tester.enterText(amount, '30');
-    final save = find.widgetWithText(FilledButton, 'Save correction');
+    final save = find.widgetWithText(PillButton, 'Save correction');
     await tester.ensureVisible(save);
     await tester.tap(save);
     await tester.pumpAndSettle();
@@ -118,7 +120,7 @@ void main() {
         categoryLabel: 'Swim Club',
       ),
     );
-    expect(find.text('Category: Swim Club'), findsOneWidget);
+    expect(find.text('Swim Club · Ava'), findsOneWidget);
 
     await tester.tap(find.text('Correct'));
     await tester.pumpAndSettle();
@@ -126,8 +128,8 @@ void main() {
     expect(chip, findsOneWidget); // listed even though it is not a fixed one
     expect(tester.widget<ChoiceChip>(chip).selected, isTrue);
 
-    await tester.enterText(find.widgetWithText(TextFormField, 'Amount'), '30');
-    final save = find.widgetWithText(FilledButton, 'Save correction');
+    await tester.enterText(find.byKey(const Key('amount')), '30');
+    final save = find.widgetWithText(PillButton, 'Save correction');
     await tester.ensureVisible(save);
     await tester.tap(save);
     await tester.pumpAndSettle();
