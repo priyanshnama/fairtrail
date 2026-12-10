@@ -12,6 +12,7 @@ import '../../../domain/services/money.dart';
 import '../../auth/application/auth_providers.dart';
 import '../../expenses/application/expense_providers.dart';
 import '../../balance/presentation/balance_section.dart';
+import '../../export/presentation/export_pdf_action.dart';
 import '../../family/application/family_providers.dart';
 import '../../invite/presentation/invite_section.dart';
 
@@ -30,6 +31,7 @@ class HomePage extends ConsumerWidget {
       appBar: AppBar(
         title: const Text('Fairtrail'),
         actions: [
+          if (family != null) const ExportPdfAction(),
           IconButton(
             tooltip: 'Sign out',
             onPressed: () => ref.read(authRepositoryProvider).signOut(),
