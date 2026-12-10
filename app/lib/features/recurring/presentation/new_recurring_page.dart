@@ -3,8 +3,9 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:uuid/uuid.dart';
 
-import '../../../core/design_system/atoms/app_button.dart';
 import '../../../core/design_system/atoms/app_text_field.dart';
+import '../../../core/design_system/atoms/pill_button.dart';
+import '../../../core/design_system/molecules/form_field_card.dart';
 import '../../../core/design_system/organisms/split_picker.dart';
 import '../../../core/design_system/tokens/app_tokens.dart';
 import '../../../domain/models/expense_category.dart';
@@ -107,6 +108,7 @@ class _NewRecurringPageState extends ConsumerState<NewRecurringPage> {
     final family = ref.watch(familyProvider).value;
     final userId = ref.watch(authUserIdProvider).value;
     final theme = Theme.of(context);
+    final p = context.palette;
     if (family == null || userId == null) {
       return const Scaffold(body: SizedBox.shrink());
     }
@@ -119,7 +121,7 @@ class _NewRecurringPageState extends ConsumerState<NewRecurringPage> {
         child: Form(
           key: _form,
           child: ListView(
-            padding: const EdgeInsets.all(AppSpacing.lg),
+            padding: const EdgeInsets.all(AppSpacing.gutter),
             children: [
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -169,34 +171,48 @@ class _NewRecurringPageState extends ConsumerState<NewRecurringPage> {
                 ),
                 const SizedBox(height: AppSpacing.md),
               ],
-              Text('Category', style: theme.textTheme.titleSmall),
-              const SizedBox(height: AppSpacing.sm),
-              Wrap(
-                spacing: AppSpacing.sm,
-                children: [
-                  for (final c in ExpenseCategory.values)
-                    ChoiceChip(
-                      label: Text(c.label),
-                      selected: _category == c,
-                      onSelected: (_) => setState(() => _category = c),
-                    ),
-                ],
+              FormFieldCard(
+                label: 'Category',
+                child: Padding(
+                  padding: const EdgeInsets.only(top: AppSpacing.xs),
+                  child: Wrap(
+                    spacing: AppSpacing.sm,
+                    children: [
+                      for (final c in ExpenseCategory.values)
+                        ChoiceChip(
+                          label: Text(c.label),
+                          selected: _category == c,
+                          onSelected: (_) => setState(() => _category = c),
+                        ),
+                    ],
+                  ),
+                ),
               ),
               const SizedBox(height: AppSpacing.md),
               AppTextField(controller: _note, label: 'Note (optional)'),
               const SizedBox(height: AppSpacing.lg),
-              Text('Repeats', style: theme.textTheme.titleSmall),
-              const SizedBox(height: AppSpacing.sm),
-              SegmentedButton<Cadence>(
-                segments: const [
-                  ButtonSegment(value: Cadence.weekly, label: Text('Weekly')),
-                  ButtonSegment(value: Cadence.monthly, label: Text('Monthly')),
-                ],
-                selected: {_cadence},
-                onSelectionChanged: (s) => setState(() {
-                  _cadence = s.first;
-                  _day = 1;
-                }),
+              FormFieldCard(
+                label: 'Repeats',
+                child: Padding(
+                  padding: const EdgeInsets.only(top: AppSpacing.xs),
+                  child: SegmentedButton<Cadence>(
+                    segments: const [
+                      ButtonSegment(
+                        value: Cadence.weekly,
+                        label: Text('Weekly'),
+                      ),
+                      ButtonSegment(
+                        value: Cadence.monthly,
+                        label: Text('Monthly'),
+                      ),
+                    ],
+                    selected: {_cadence},
+                    onSelectionChanged: (s) => setState(() {
+                      _cadence = s.first;
+                      _day = 1;
+                    }),
+                  ),
+                ),
               ),
               const SizedBox(height: AppSpacing.md),
               DropdownButtonFormField<int>(
@@ -241,14 +257,22 @@ class _NewRecurringPageState extends ConsumerState<NewRecurringPage> {
                 ),
               ],
               const SizedBox(height: AppSpacing.lg),
-              Text('Split', style: theme.textTheme.titleSmall),
-              SplitPicker(
-                yourShare: mine,
-                onChanged: (v) => setState(() => _share = v),
-              ),
-              Text(
-                'You cover $mine% and the other parent covers ${100 - mine}%.',
-                style: theme.textTheme.bodyMedium,
+              FormFieldCard(
+                label: 'Split',
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    SplitPicker(
+                      yourShare: mine,
+                      onChanged: (v) => setState(() => _share = v),
+                    ),
+                    Text(
+                      'You cover $mine% and the other parent covers '
+                      '${100 - mine}%.',
+                      style: theme.textTheme.bodyMedium,
+                    ),
+                  ],
+                ),
               ),
               const SizedBox(height: AppSpacing.md),
               Text(
@@ -260,13 +284,16 @@ class _NewRecurringPageState extends ConsumerState<NewRecurringPage> {
                 const SizedBox(height: AppSpacing.md),
                 Text(
                   _error!,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: AppColors.danger,
-                  ),
+                  style: theme.textTheme.bodyMedium?.copyWith(color: p.danger),
                 ),
               ],
               const SizedBox(height: AppSpacing.lg),
-              AppButton(label: 'Save', busy: _busy, onPressed: _submit),
+              PillButton(
+                label: 'Save',
+                busy: _busy,
+                variant: PillButtonVariant.amber,
+                onPressed: _submit,
+              ),
             ],
           ),
         ),

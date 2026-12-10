@@ -3,7 +3,10 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../../core/design_system/atoms/category_tile.dart';
+import '../../../core/design_system/molecules/section_header.dart';
 import '../../../core/design_system/tokens/app_tokens.dart';
+import '../../../core/design_system/tokens/app_typography.dart';
 import '../../../core/routing/app_router.dart';
 import '../../../domain/models/recurring_template.dart';
 import '../../../domain/services/recurrence.dart';
@@ -23,7 +26,7 @@ class RecurringListPage extends ConsumerWidget {
     final templates = ref.watch(recurringTemplatesProvider);
     final userId = ref.watch(authUserIdProvider).value;
     final today = ref.watch(todayProvider);
-    final theme = Theme.of(context);
+    final p = context.palette;
 
     return Scaffold(
       appBar: AppBar(title: const Text('Recurring expenses')),
@@ -45,75 +48,77 @@ class RecurringListPage extends ConsumerWidget {
             final active = all.where((t) => !t.ended).toList();
             final ended = all.where((t) => t.ended).toList();
             return ListView(
-              padding: const EdgeInsets.only(bottom: 96),
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.gutter,
+                AppSpacing.sm,
+                AppSpacing.gutter,
+                96,
+              ),
               children: [
-                Padding(
-                  padding: const EdgeInsets.all(AppSpacing.lg),
-                  child: Text(
-                    'These never log anything by themselves. When one is due '
-                    'you get a reminder on this phone and confirm the expense '
-                    'yourself.',
-                    style: theme.textTheme.bodyMedium,
-                  ),
+                Text(
+                  'These never log anything by themselves. When one is due '
+                  'you get a reminder on this phone and confirm the expense '
+                  'yourself.',
+                  style: AppText.body.copyWith(color: p.muted),
                 ),
+                const SizedBox(height: AppSpacing.md),
                 FutureBuilder<bool>(
                   future: ref.read(reminderSchedulerProvider).enabled,
                   builder: (context, snap) =>
                       snap.data == false && active.isNotEmpty
-                      ? const Padding(
-                          padding: EdgeInsets.symmetric(
-                            horizontal: AppSpacing.lg,
-                            vertical: AppSpacing.sm,
-                          ),
-                          child: Text(
-                            'Notifications are off for Fairtrail, so you will '
-                            'not get reminders. Due items still show on the '
-                            'home screen.',
+                      ? Padding(
+                          padding: const EdgeInsets.only(bottom: AppSpacing.md),
+                          child: Container(
+                            padding: const EdgeInsets.all(AppSpacing.md),
+                            decoration: BoxDecoration(
+                              color: p.accentSoft,
+                              borderRadius: BorderRadius.circular(
+                                AppRadii.card,
+                              ),
+                            ),
+                            child: Text(
+                              'Notifications are off for Fairtrail, so you '
+                              'will not get reminders. Due items still show '
+                              'on the home screen.',
+                              style: AppText.label.copyWith(
+                                color: p.onAccentSoft,
+                              ),
+                            ),
                           ),
                         )
                       : const SizedBox.shrink(),
                 ),
                 if (active.isEmpty)
-                  const Padding(
-                    padding: EdgeInsets.all(AppSpacing.lg),
-                    child: Text('No recurring expenses yet.'),
+                  Padding(
+                    padding: const EdgeInsets.all(AppSpacing.lg),
+                    child: Text(
+                      'No recurring expenses yet.',
+                      style: AppText.body.copyWith(color: p.muted),
+                    ),
                   ),
                 for (final t in active)
-                  ListTile(
+                  _TemplateCard(
                     key: ValueKey('tpl-${t.templateId}'),
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.lg,
-                    ),
-                    leading: const Icon(Icons.event_repeat),
-                    title: Text('${templateTitle(t)} · ${templateAmount(t)}'),
-                    subtitle: Text(
-                      '${childName(family!, t.childId)} · ${describeSchedule(t)}\n'
-                      'Next: ${dateKey(RecurrenceRule(cadence: t.cadence, day: t.day, startDate: t.startDate).nextOnOrAfter(today))}'
-                      '${t.payerId == userId ? '' : ' · other parent pays'}',
-                    ),
-                    isThreeLine: true,
+                    category: t.category,
+                    title: '${templateTitle(t)} · ${templateAmount(t)}',
+                    subtitle:
+                        '${childName(family!, t.childId)} · ${describeSchedule(t)}\n'
+                        'Next: ${dateKey(RecurrenceRule(cadence: t.cadence, day: t.day, startDate: t.startDate).nextOnOrAfter(today))}'
+                        '${t.payerId == userId ? '' : ' · other parent pays'}',
                     trailing: TextButton(
                       onPressed: () => _confirmEnd(context, ref, t),
                       child: const Text('End'),
                     ),
                   ),
                 if (ended.isNotEmpty) ...[
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(
-                      AppSpacing.lg,
-                      AppSpacing.lg,
-                      AppSpacing.lg,
-                      AppSpacing.sm,
-                    ),
-                    child: Text('Ended', style: theme.textTheme.titleSmall),
-                  ),
+                  const SizedBox(height: AppSpacing.md),
+                  const SectionHeader(title: 'Ended'),
+                  const SizedBox(height: AppSpacing.sm),
                   for (final t in ended)
-                    ListTile(
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: AppSpacing.lg,
-                      ),
-                      title: Text('${templateTitle(t)} · ${templateAmount(t)}'),
-                      subtitle: Text(describeSchedule(t)),
+                    _TemplateCard(
+                      category: t.category,
+                      title: '${templateTitle(t)} · ${templateAmount(t)}',
+                      subtitle: describeSchedule(t),
                     ),
                 ],
               ],
@@ -181,5 +186,56 @@ class RecurringListPage extends ConsumerWidget {
         );
       }
     }
+  }
+}
+
+class _TemplateCard extends StatelessWidget {
+  const _TemplateCard({
+    super.key,
+    required this.category,
+    required this.title,
+    required this.subtitle,
+    this.trailing,
+  });
+
+  final String category;
+  final String title;
+  final String subtitle;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: p.card,
+          borderRadius: BorderRadius.circular(AppRadii.card),
+          border: Border.all(color: p.hairlineSoft),
+        ),
+        child: Row(
+          children: [
+            CategoryTile.wire(category),
+            const SizedBox(width: AppSpacing.md),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title, style: AppText.cardTitle.copyWith(color: p.ink)),
+                  const SizedBox(height: AppSpacing.xxs),
+                  Text(
+                    subtitle,
+                    style: AppText.caption.copyWith(color: p.muted),
+                  ),
+                ],
+              ),
+            ),
+            ?trailing,
+          ],
+        ),
+      ),
+    );
   }
 }

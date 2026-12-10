@@ -1,3 +1,5 @@
+import 'package:fairtrail/core/design_system/atoms/pill_button.dart';
+import 'package:fairtrail/core/design_system/tokens/app_theme.dart';
 import 'package:fairtrail/features/billing/application/billing_controller.dart';
 import 'package:fairtrail/features/billing/application/play_billing_export_access.dart';
 import 'package:fairtrail/features/billing/data/billing_store.dart';
@@ -149,14 +151,21 @@ void main() {
   });
 
   group('PaywallPage', () {
-    Future<void> pump(WidgetTester t, FakeBillingStore store) async {
+    Future<void> pump(
+      WidgetTester t,
+      FakeBillingStore store, {
+      bool dark = false,
+    }) async {
       t.view.physicalSize = const Size(800, 2000);
       t.view.devicePixelRatio = 1;
       addTearDown(t.view.reset);
       await t.pumpWidget(
         ProviderScope(
           overrides: [billingStoreProvider.overrideWithValue(store)],
-          child: const MaterialApp(home: PaywallPage()),
+          child: MaterialApp(
+            theme: dark ? AppTheme.dark() : AppTheme.light(),
+            home: const PaywallPage(),
+          ),
         ),
       );
       await t.pumpAndSettle();
@@ -175,11 +184,13 @@ void main() {
     testWidgets('buying one export shows the credit note', (t) async {
       final store = FakeBillingStore();
       await pump(t, store);
+      await t.tap(find.text('One export'));
+      await t.pumpAndSettle();
       await t.tap(find.text('Buy one export'));
       await t.pumpAndSettle();
       expect(store.bought, [BillingIds.exportSingle]);
       expect(find.textContaining('1 export credit'), findsOneWidget);
-      expect(find.text('Buy one export'), findsNothing);
+      expect(find.text('One export'), findsNothing);
     });
 
     testWidgets('Pro hides purchase options', (t) async {
@@ -189,16 +200,34 @@ void main() {
         );
       await pump(t, store);
       expect(find.textContaining('Pro is active'), findsOneWidget);
-      expect(find.text('Go Pro monthly'), findsNothing);
+      expect(find.textContaining('Continue with'), findsNothing);
     });
 
     testWidgets('unavailable store disables buying and explains', (t) async {
       await pump(t, FakeBillingStore()..available = false);
       expect(find.byKey(const Key('billing-message')), findsOneWidget);
-      final btn = t.widget<FilledButton>(
-        find.widgetWithText(FilledButton, 'Go Pro monthly'),
-      );
+      final btn = t.widget<PillButton>(find.byType(PillButton));
       expect(btn.onPressed, isNull);
+    });
+
+    testWidgets('yearly is preselected; choosing monthly buys monthly', (
+      t,
+    ) async {
+      final store = FakeBillingStore();
+      await pump(t, store);
+      expect(find.text('Best value'), findsOneWidget);
+      expect(find.text('Continue with Pro, yearly'), findsOneWidget);
+      await t.tap(find.text('Pro, monthly'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Continue with Pro, monthly'));
+      await t.pumpAndSettle();
+      expect(store.bought, [BillingIds.proMonthly]);
+    });
+
+    testWidgets('renders in dark mode without overflow', (t) async {
+      await pump(t, FakeBillingStore(), dark: true);
+      expect(find.text('Restore purchases'), findsOneWidget);
+      expect(t.takeException(), isNull);
     });
   });
 }
