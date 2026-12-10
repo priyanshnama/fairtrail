@@ -18,7 +18,17 @@ hash-chained, so a restored dump can be checked with `verifyChain`.
 4. Export the variables listed at the top of `scripts/backup.sh` in the shell
    or scheduler that runs it. Never commit them.
 
-## Run
+## Scheduled on GitHub
+
+`.github/workflows/backup.yml` runs the script every Sunday (and on demand from
+the Actions tab). Add these repository secrets: `SUPABASE_DB_URL`,
+`SUPABASE_S3_ENDPOINT`, `SUPABASE_S3_KEY_ID`, `SUPABASE_S3_SECRET`,
+`R2_ENDPOINT`, `R2_KEY_ID`, `R2_SECRET`. GitHub runners have no IPv6, so
+`SUPABASE_DB_URL` must be the **session pooler** connection string (IPv4), not
+the direct one.
+
+## Run by hand
+
 
 ```bash
 scripts/backup.sh
