@@ -33,6 +33,11 @@ class HomePage extends ConsumerWidget {
         actions: [
           if (family != null) const ExportPdfAction(),
           IconButton(
+            tooltip: 'Settings',
+            onPressed: () => context.push(AppRoutes.settings),
+            icon: const Icon(Icons.settings_outlined),
+          ),
+          IconButton(
             tooltip: 'Sign out',
             onPressed: () => ref.read(authRepositoryProvider).signOut(),
             icon: const Icon(Icons.logout),

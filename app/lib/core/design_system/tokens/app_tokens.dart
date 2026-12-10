@@ -8,6 +8,9 @@ class AppColors {
   static const amber = Color(0xFFF2B84B);
   static const surface = Color(0xFFFAF8F4);
   static const danger = Color(0xFFB3261E);
+
+  /// Page background in dark mode (a warm near-black, not pure black).
+  static const surfaceDark = Color(0xFF121413);
 }
 
 /// Spacing scale (logical pixels).

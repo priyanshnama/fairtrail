@@ -46,8 +46,8 @@ class BalanceCard extends StatelessWidget {
                 line.headline,
                 style: theme.textTheme.titleMedium?.copyWith(
                   color: switch (line.tone) {
-                    BalanceTone.owedToYou => AppColors.teal,
-                    BalanceTone.youOwe => AppColors.danger,
+                    BalanceTone.owedToYou => theme.colorScheme.primary,
+                    BalanceTone.youOwe => theme.colorScheme.error,
                     BalanceTone.settled => null,
                   },
                 ),
@@ -56,7 +56,7 @@ class BalanceCard extends StatelessWidget {
                 Text(
                   line.disputed!,
                   style: theme.textTheme.bodySmall?.copyWith(
-                    color: AppColors.danger,
+                    color: theme.colorScheme.error,
                   ),
                 ),
             ],

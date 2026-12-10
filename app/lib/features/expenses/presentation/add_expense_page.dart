@@ -259,7 +259,7 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
                 Text(
                   _error!,
                   style: theme.textTheme.bodyMedium?.copyWith(
-                    color: AppColors.danger,
+                    color: theme.colorScheme.error,
                   ),
                 ),
               ],
