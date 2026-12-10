@@ -55,6 +55,7 @@ class ExpenseVersion {
   /// and the calendar date (UTC midnight) of the occurrence it covers.
   final String? recurringTemplateId;
   final DateTime? recurringDueDate;
+
   /// Text to show for the category, fixed or custom.
   String get categoryName =>
       CategoryRef.resolve(category, label: categoryLabel).label;
