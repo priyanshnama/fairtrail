@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../features/auth/application/auth_providers.dart';
 import '../../features/auth/presentation/auth_page.dart';
+import '../../features/expenses/presentation/add_expense_page.dart';
 import '../../features/family/application/family_providers.dart';
 import '../../features/family/presentation/family_setup_page.dart';
 import '../../features/home/presentation/home_page.dart';
@@ -15,6 +16,7 @@ class AppRoutes {
   static const auth = '/auth';
   static const familySetup = '/family/setup';
   static const home = '/';
+  static const addExpense = '/expenses/new';
 }
 
 /// Where a user should be, given their auth and family state.
@@ -65,6 +67,10 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (_, _) => const FamilySetupPage(),
       ),
       GoRoute(path: AppRoutes.home, builder: (_, _) => const HomePage()),
+      GoRoute(
+        path: AppRoutes.addExpense,
+        builder: (_, _) => const AddExpensePage(),
+      ),
     ],
   );
 });

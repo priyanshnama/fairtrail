@@ -1,7 +1,13 @@
 import 'dart:async';
+import 'dart:convert';
+import 'dart:typed_data';
 
+import 'package:fairtrail/domain/events/event_type.dart';
+import 'package:fairtrail/domain/events/ledger_event.dart';
 import 'package:fairtrail/domain/models/family.dart';
 import 'package:fairtrail/features/auth/data/auth_repository.dart';
+import 'package:fairtrail/features/expenses/data/ledger_repository.dart';
+import 'package:fairtrail/features/expenses/data/receipt_image.dart';
 import 'package:fairtrail/features/family/data/family_repository.dart';
 
 class FakeAuthRepository implements AuthRepository {
@@ -68,4 +74,68 @@ class FakeFamilyRepository implements FamilyRepository {
       members: const [FamilyMember(userId: 'user-1', role: ParentRole.parentA)],
     );
   }
+}
+
+/// A valid 1x1 PNG so `Image.memory` can decode it in widget tests.
+final tinyPng = Uint8List.fromList(
+  base64Decode(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+  ),
+);
+
+class FakeReceiptPicker implements ReceiptPicker {
+  /// What the picker returns. Null simulates the user cancelling.
+  ReceiptImage? result = ReceiptImage(bytes: tinyPng, extension: 'png');
+  final requested = <ReceiptSource>[];
+
+  @override
+  Future<ReceiptImage?> pick(ReceiptSource source) async {
+    requested.add(source);
+    return result;
+  }
+}
+
+class FakeLedgerRepository implements LedgerRepository {
+  final events = <LedgerEvent>[];
+  bool failAdd = false;
+
+  /// The receipt passed to the last [addExpense], if any.
+  ReceiptImage? lastReceipt;
+
+  @override
+  Future<List<LedgerEvent>> fetchEvents(String familyId) async =>
+      List.of(events);
+
+  @override
+  Future<void> addExpense({
+    required String familyId,
+    required String actorId,
+    required String payload,
+    ReceiptImage? receipt,
+  }) async {
+    if (failAdd) throw Exception('network');
+    lastReceipt = receipt;
+    final n = events.length + 1;
+    events.add(
+      LedgerEvent(
+        id: 'event-$n',
+        familyId: familyId,
+        seq: n,
+        type: EventType.expenseCreated,
+        actorId: actorId,
+        refEventId: null,
+        createdAt: DateTime.utc(2026, 12, 10, 8, n),
+        payload: payload,
+        prevHash: '0' * 64,
+        hash: 'hash-$n',
+        receiptPath: receipt == null
+            ? null
+            : '$familyId/$n.${receipt.extension}',
+      ),
+    );
+  }
+
+  @override
+  Future<String> receiptUrl(String path) async =>
+      'https://example.invalid/$path';
 }

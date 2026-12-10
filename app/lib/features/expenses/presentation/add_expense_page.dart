@@ -1,0 +1,308 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../core/design_system/atoms/app_button.dart';
+import '../../../core/design_system/atoms/app_text_field.dart';
+import '../../../core/design_system/organisms/split_picker.dart';
+import '../../../core/design_system/tokens/app_tokens.dart';
+import '../../../domain/events/expense_payload.dart';
+import '../../../domain/models/expense_category.dart';
+import '../../../domain/models/family.dart';
+import '../../../domain/services/money.dart';
+import '../../auth/application/auth_providers.dart';
+import '../../family/application/family_providers.dart';
+import '../application/expense_providers.dart';
+import '../data/receipt_image.dart';
+
+/// Log a new expense with an optional receipt photo. On success the ledger is
+/// refreshed and the page closes.
+class AddExpensePage extends ConsumerStatefulWidget {
+  const AddExpensePage({super.key});
+
+  @override
+  ConsumerState<AddExpensePage> createState() => _AddExpensePageState();
+}
+
+class _AddExpensePageState extends ConsumerState<AddExpensePage> {
+  final _form = GlobalKey<FormState>();
+  final _amount = TextEditingController();
+  final _note = TextEditingController();
+
+  String _currency = supportedCurrencies.first;
+  String? _childId;
+  ExpenseCategory _category = ExpenseCategory.school;
+  late DateTime _date = _today();
+  int? _share; // null until the user changes it; defaults to their side
+  ReceiptImage? _receipt;
+  bool _busy = false;
+  String? _error;
+
+  static DateTime _today() {
+    final n = DateTime.now();
+    return DateTime(n.year, n.month, n.day);
+  }
+
+  @override
+  void dispose() {
+    _amount.dispose();
+    _note.dispose();
+    super.dispose();
+  }
+
+  Future<void> _pickReceipt(ReceiptSource source) async {
+    try {
+      final image = await ref.read(receiptPickerProvider).pick(source);
+      if (image != null && mounted) setState(() => _receipt = image);
+    } catch (_) {
+      if (mounted) {
+        setState(() => _error = 'Could not open the photo. Check permissions.');
+      }
+    }
+  }
+
+  Future<void> _pickDate() async {
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _date,
+      firstDate: DateTime(2000),
+      lastDate: _today(),
+    );
+    if (picked != null) setState(() => _date = picked);
+  }
+
+  Future<void> _submit(Family family, String userId) async {
+    if (!_form.currentState!.validate()) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final receipt = _receipt;
+      final payload = buildExpensePayload(
+        amountMinor: parseAmountMinor(_amount.text)!,
+        currency: _currency,
+        date: _date,
+        childId: _childId ?? family.children.first.id,
+        category: _category.wire,
+        payerSharePercent: _share ?? family.shareFor(userId),
+        description: _note.text,
+        receiptHash: receipt == null ? null : receiptSha256(receipt.bytes),
+      );
+      await ref
+          .read(ledgerRepositoryProvider)
+          .addExpense(
+            familyId: family.id,
+            actorId: userId,
+            payload: payload,
+            receipt: receipt,
+          );
+      ref.invalidate(ledgerStateProvider);
+      if (mounted) context.pop();
+    } catch (_) {
+      if (mounted) {
+        setState(
+          () => _error = 'Could not save the expense. Please try again.',
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  String? _validAmount(String? v) {
+    if (v == null || v.trim().isEmpty) return 'Required';
+    return parseAmountMinor(v) == null ? 'Enter an amount like 25.50' : null;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final family = ref.watch(familyProvider).value;
+    final userId = ref.watch(authUserIdProvider).value;
+    final theme = Theme.of(context);
+    if (family == null || userId == null) {
+      return const Scaffold(body: SizedBox.shrink());
+    }
+    final childId = _childId ?? family.children.first.id;
+    final share = _share ?? family.shareFor(userId);
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('Add expense')),
+      body: SafeArea(
+        child: Form(
+          key: _form,
+          child: ListView(
+            padding: const EdgeInsets.all(AppSpacing.lg),
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: AppTextField(
+                      controller: _amount,
+                      label: 'Amount',
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                      ),
+                      validator: _validAmount,
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.md),
+                  SizedBox(
+                    width: 110,
+                    child: DropdownButtonFormField<String>(
+                      key: const Key('currency'),
+                      initialValue: _currency,
+                      decoration: const InputDecoration(labelText: 'Currency'),
+                      items: [
+                        for (final c in supportedCurrencies)
+                          DropdownMenuItem(value: c, child: Text(c)),
+                      ],
+                      onChanged: (v) => setState(() => _currency = v!),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.md),
+              if (family.children.length > 1) ...[
+                DropdownButtonFormField<String>(
+                  key: const Key('child'),
+                  initialValue: childId,
+                  decoration: const InputDecoration(labelText: 'Child'),
+                  items: [
+                    for (final c in family.children)
+                      DropdownMenuItem(value: c.id, child: Text(c.name)),
+                  ],
+                  onChanged: (v) => setState(() => _childId = v),
+                ),
+                const SizedBox(height: AppSpacing.md),
+              ],
+              Text('Category', style: theme.textTheme.titleSmall),
+              const SizedBox(height: AppSpacing.sm),
+              Wrap(
+                spacing: AppSpacing.sm,
+                children: [
+                  for (final c in ExpenseCategory.values)
+                    ChoiceChip(
+                      label: Text(c.label),
+                      selected: _category == c,
+                      onSelected: (_) => setState(() => _category = c),
+                    ),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.md),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.calendar_today_outlined),
+                title: const Text('Date'),
+                subtitle: Text(_formatDate(_date)),
+                onTap: _pickDate,
+              ),
+              AppTextField(controller: _note, label: 'Note (optional)'),
+              const SizedBox(height: AppSpacing.lg),
+              Text('Receipt', style: theme.textTheme.titleSmall),
+              const SizedBox(height: AppSpacing.sm),
+              _ReceiptField(
+                image: _receipt,
+                onPick: _pickReceipt,
+                onRemove: () => setState(() => _receipt = null),
+              ),
+              const SizedBox(height: AppSpacing.lg),
+              Text('Split', style: theme.textTheme.titleSmall),
+              SplitPicker(
+                yourShare: share,
+                onChanged: (v) => setState(() => _share = v),
+              ),
+              Text(
+                'You paid, so you cover $share% and the other parent owes '
+                '${100 - share}%.',
+                style: theme.textTheme.bodyMedium,
+              ),
+              if (_error != null) ...[
+                const SizedBox(height: AppSpacing.md),
+                Text(
+                  _error!,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: AppColors.danger,
+                  ),
+                ),
+              ],
+              const SizedBox(height: AppSpacing.lg),
+              AppButton(
+                label: 'Save expense',
+                busy: _busy,
+                onPressed: () => _submit(family, userId),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+String _formatDate(DateTime d) {
+  String two(int n) => n.toString().padLeft(2, '0');
+  return '${d.year}-${two(d.month)}-${two(d.day)}';
+}
+
+class _ReceiptField extends StatelessWidget {
+  const _ReceiptField({
+    required this.image,
+    required this.onPick,
+    required this.onRemove,
+  });
+
+  final ReceiptImage? image;
+  final ValueChanged<ReceiptSource> onPick;
+  final VoidCallback onRemove;
+
+  @override
+  Widget build(BuildContext context) {
+    final img = image;
+    if (img != null) {
+      return Stack(
+        alignment: Alignment.topRight,
+        children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(AppRadii.field),
+            child: Image.memory(
+              img.bytes,
+              height: 200,
+              width: double.infinity,
+              fit: BoxFit.cover,
+              errorBuilder: (_, _, _) => const SizedBox(
+                height: 200,
+                child: Center(child: Icon(Icons.receipt_long, size: 48)),
+              ),
+            ),
+          ),
+          IconButton.filledTonal(
+            tooltip: 'Remove receipt',
+            onPressed: onRemove,
+            icon: const Icon(Icons.close),
+          ),
+        ],
+      );
+    }
+    return Row(
+      children: [
+        Expanded(
+          child: OutlinedButton.icon(
+            onPressed: () => onPick(ReceiptSource.camera),
+            icon: const Icon(Icons.photo_camera_outlined),
+            label: const Text('Take photo'),
+          ),
+        ),
+        const SizedBox(width: AppSpacing.sm),
+        Expanded(
+          child: OutlinedButton.icon(
+            onPressed: () => onPick(ReceiptSource.gallery),
+            icon: const Icon(Icons.photo_library_outlined),
+            label: const Text('Choose'),
+          ),
+        ),
+      ],
+    );
+  }
+}

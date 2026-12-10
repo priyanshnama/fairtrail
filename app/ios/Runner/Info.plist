@@ -79,5 +79,9 @@
 			</array>
 		</dict>
 	</array>
+	<key>NSCameraUsageDescription</key>
+	<string>Fairtrail uses the camera to photograph receipts.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Fairtrail lets you attach receipt photos from your library.</string>
 </dict>
 </plist>

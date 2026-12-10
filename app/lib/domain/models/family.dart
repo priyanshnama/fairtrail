@@ -37,6 +37,19 @@ class Family {
   final List<Child> children;
   final List<FamilyMember> members;
 
+  /// The percent of an expense that [userId] bears when they pay: their share
+  /// of the default split. Falls back to 50 for someone who is not a member.
+  int shareFor(String userId) {
+    for (final m in members) {
+      if (m.userId == userId) {
+        return m.role == ParentRole.parentA
+            ? defaultSplitA
+            : 100 - defaultSplitA;
+      }
+    }
+    return 50;
+  }
+
   /// True while the other parent has not joined. The app works fully this way.
   bool get isSolo => members.length < 2;
 }

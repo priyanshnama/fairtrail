@@ -1,5 +1,6 @@
 import 'package:fairtrail/main.dart';
 import 'package:fairtrail/features/auth/application/auth_providers.dart';
+import 'package:fairtrail/features/expenses/application/expense_providers.dart';
 import 'package:fairtrail/features/family/application/family_providers.dart';
 import 'package:fairtrail/features/auth/presentation/auth_page.dart';
 import 'package:fairtrail/features/family/presentation/family_setup_page.dart';
@@ -24,6 +25,7 @@ void main() {
         overrides: [
           authRepositoryProvider.overrideWithValue(auth),
           familyRepositoryProvider.overrideWithValue(fam),
+          ledgerRepositoryProvider.overrideWithValue(FakeLedgerRepository()),
         ],
         child: const FairtrailApp(),
       ),
