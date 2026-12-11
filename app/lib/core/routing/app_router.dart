@@ -13,6 +13,10 @@ import '../../features/expenses/presentation/add_expense_page.dart';
 import '../../features/expenses/presentation/expense_detail_page.dart';
 import '../../features/family/application/family_providers.dart';
 import '../../features/family/presentation/family_setup_page.dart';
+import '../../features/guide/application/guide_providers.dart';
+import '../../features/guide/data/seen_flags_store.dart';
+import '../../features/guide/presentation/guide_page.dart';
+import '../../features/guide/presentation/intro_page.dart';
 import '../../features/home/presentation/home_page.dart';
 import '../../features/invite/presentation/join_page.dart';
 import '../../features/recurring/presentation/new_recurring_page.dart';
@@ -26,6 +30,8 @@ class AppRoutes {
 
   static const loading = '/loading';
   static const auth = '/auth';
+  static const intro = '/intro';
+  static const guide = '/guide';
   static const familySetup = '/family/setup';
   static const join = '/join';
   static const home = '/';
@@ -49,11 +55,15 @@ String? redirectFor({
   required AsyncValue<String?> auth,
   required AsyncValue<dynamic> family,
   required String location,
+  bool introSeen = true,
 }) {
   String? goto(String target) => location == target ? null : target;
 
   if (auth.isLoading && !auth.hasValue) return goto(AppRoutes.loading);
-  if (auth.value == null) return goto(AppRoutes.auth);
+  if (auth.value == null) {
+    // First run: show the intro once, before the first sign-in.
+    return goto(introSeen ? AppRoutes.auth : AppRoutes.intro);
+  }
 
   if (family.isLoading && !family.hasValue) return goto(AppRoutes.loading);
   if (family.hasError) return goto(AppRoutes.loading);
@@ -65,6 +75,7 @@ String? redirectFor({
 
   // Signed in with a family: keep the user off the entry screens.
   if (location == AppRoutes.auth ||
+      location == AppRoutes.intro ||
       location == AppRoutes.loading ||
       location == AppRoutes.familySetup ||
       location == AppRoutes.join) {
@@ -77,6 +88,7 @@ final routerProvider = Provider<GoRouter>((ref) {
   final refresh = ValueNotifier<int>(0);
   ref.listen(authUserIdProvider, (_, _) => refresh.value++);
   ref.listen(familyProvider, (_, _) => refresh.value++);
+  ref.listen(seenFlagsProvider, (_, _) => refresh.value++);
   ref.onDispose(refresh.dispose);
 
   return GoRouter(
@@ -86,10 +98,13 @@ final routerProvider = Provider<GoRouter>((ref) {
       auth: ref.read(authUserIdProvider),
       family: ref.read(familyProvider),
       location: state.matchedLocation,
+      introSeen: ref.read(seenFlagsProvider).contains(SeenKeys.intro),
     ),
     routes: [
       GoRoute(path: AppRoutes.loading, builder: (_, _) => const _LoadingPage()),
       GoRoute(path: AppRoutes.auth, builder: (_, _) => const AuthPage()),
+      GoRoute(path: AppRoutes.intro, builder: (_, _) => const IntroPage()),
+      GoRoute(path: AppRoutes.guide, builder: (_, _) => const GuidePage()),
       GoRoute(
         path: AppRoutes.familySetup,
         builder: (_, _) => const FamilySetupPage(),

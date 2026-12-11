@@ -18,6 +18,7 @@ import '../../../domain/services/money.dart';
 import '../../../domain/services/version_diff.dart';
 import '../../auth/application/auth_providers.dart';
 import '../../family/application/family_providers.dart';
+import '../../guide/presentation/tip_slots.dart';
 import '../application/expense_providers.dart';
 
 /// One expense: current values, receipt, and its full event trail. Corrections
@@ -243,6 +244,7 @@ class _BodyState extends ConsumerState<_Body> {
                       style: AppText.body.copyWith(color: p.danger),
                     ),
                   ),
+                if (canRespond) const ExpenseActionsTipSlot(),
                 if (canRespond || canCorrect)
                   ExpenseActions(
                     busy: _busy,

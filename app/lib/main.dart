@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'core/config/app_config.dart';
@@ -11,6 +12,8 @@ import 'features/billing/data/play_billing_store.dart';
 import 'features/export/application/export_access.dart';
 import 'features/recurring/application/recurring_providers.dart';
 import 'features/recurring/data/reminder_scheduler.dart';
+import 'features/guide/application/guide_providers.dart';
+import 'features/guide/data/seen_flags_store.dart';
 import 'features/notifications/application/notifications_controller.dart';
 import 'features/notifications/data/push_service.dart';
 
@@ -20,10 +23,14 @@ Future<void> main() async {
     url: AppConfig.supabaseUrl,
     publishableKey: AppConfig.supabaseKey,
   );
+  final prefs = await SharedPreferences.getInstance();
   final push = await FcmPushService.tryCreate();
   runApp(
     ProviderScope(
       overrides: [
+        seenFlagsStoreProvider.overrideWithValue(
+          SharedPrefsSeenFlagsStore(prefs),
+        ),
         billingStoreProvider.overrideWithValue(PlayBillingStore()),
         reminderSchedulerProvider.overrideWithValue(
           LocalNotificationsReminderScheduler(),

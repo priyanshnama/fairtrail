@@ -78,6 +78,12 @@ class ProfilePage extends ConsumerWidget {
                 ),
                 Divider(height: 1, color: p.hairlineSoft),
                 _Row(
+                  icon: Icons.help_outline,
+                  title: 'How Fairtrail works',
+                  onTap: () => context.push(AppRoutes.guide),
+                ),
+                Divider(height: 1, color: p.hairlineSoft),
+                _Row(
                   icon: Icons.event_repeat,
                   title: 'Recurring expenses',
                   onTap: () => context.push(AppRoutes.recurring),

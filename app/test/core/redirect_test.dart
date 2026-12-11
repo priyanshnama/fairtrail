@@ -53,4 +53,42 @@ void main() {
   test('a user with a family is sent home from the join screen', () {
     expect(go(signedIn, hasFamily, AppRoutes.join), AppRoutes.home);
   });
+
+  group('intro', () {
+    String? goIntro(AsyncValue<String?> auth, String at, {bool seen = false}) =>
+        redirectFor(
+          auth: auth,
+          family: noFamily,
+          location: at,
+          introSeen: seen,
+        );
+
+    test('signed out and unseen goes to the intro', () {
+      expect(goIntro(signedOut, '/'), AppRoutes.intro);
+      expect(goIntro(signedOut, AppRoutes.auth), AppRoutes.intro);
+      expect(goIntro(signedOut, AppRoutes.intro), isNull);
+    });
+
+    test('signed out and seen goes to sign in, off the intro', () {
+      expect(goIntro(signedOut, AppRoutes.intro, seen: true), AppRoutes.auth);
+      expect(goIntro(signedOut, AppRoutes.auth, seen: true), isNull);
+    });
+
+    test('loading wins over the intro', () {
+      expect(goIntro(loading, '/'), AppRoutes.loading);
+    });
+
+    test('signed in users never see the intro', () {
+      expect(goIntro(signedIn, '/'), AppRoutes.familySetup);
+      expect(
+        redirectFor(
+          auth: signedIn,
+          family: hasFamily,
+          location: AppRoutes.intro,
+          introSeen: false,
+        ),
+        AppRoutes.home,
+      );
+    });
+  });
 }

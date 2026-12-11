@@ -18,6 +18,8 @@ import '../../balance/presentation/balance_section.dart';
 import '../../expenses/application/expense_providers.dart';
 import '../../export/presentation/export_pdf_action.dart';
 import '../../family/application/family_providers.dart';
+import '../../guide/application/guide_providers.dart';
+import '../../guide/presentation/tip_slots.dart';
 import '../../invite/presentation/invite_section.dart';
 import '../../notifications/presentation/notifications_banner.dart';
 import '../../recurring/presentation/recurring_section.dart';
@@ -40,28 +42,45 @@ class HomePage extends ConsumerWidget {
       backgroundColor: p.ground,
       bottomNavigationBar: family == null
           ? null
-          : AppBottomBar(
-              items: const [
-                BottomBarItem(icon: Icons.home_rounded, label: 'Home'),
-                BottomBarItem(
-                  icon: Icons.receipt_long_outlined,
-                  label: 'Expenses',
+          : Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: AppSpacing.gutter),
+                  child: HomeTipSlot(tip: HomeTip.add, arrowOnTop: false),
                 ),
-                BottomBarItem(icon: Icons.event_repeat, label: 'Recurring'),
-                BottomBarItem(icon: Icons.person_outline, label: 'Profile'),
+                const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: AppSpacing.gutter),
+                  child: HomeTipSlot(
+                    tip: HomeTip.profile,
+                    arrowOnTop: false,
+                    arrowAlignment: 0.85,
+                  ),
+                ),
+                AppBottomBar(
+                  items: const [
+                    BottomBarItem(icon: Icons.home_rounded, label: 'Home'),
+                    BottomBarItem(
+                      icon: Icons.receipt_long_outlined,
+                      label: 'Expenses',
+                    ),
+                    BottomBarItem(icon: Icons.event_repeat, label: 'Recurring'),
+                    BottomBarItem(icon: Icons.person_outline, label: 'Profile'),
+                  ],
+                  currentIndex: 0,
+                  onSelected: (i) {
+                    switch (i) {
+                      case 1:
+                        context.push(AppRoutes.search);
+                      case 2:
+                        context.push(AppRoutes.recurring);
+                      case 3:
+                        context.push(AppRoutes.profile);
+                    }
+                  },
+                  onAdd: () => context.push(AppRoutes.addExpense),
+                ),
               ],
-              currentIndex: 0,
-              onSelected: (i) {
-                switch (i) {
-                  case 1:
-                    context.push(AppRoutes.search);
-                  case 2:
-                    context.push(AppRoutes.recurring);
-                  case 3:
-                    context.push(AppRoutes.profile);
-                }
-              },
-              onAdd: () => context.push(AppRoutes.addExpense),
             ),
       body: SafeArea(
         bottom: false,
@@ -85,6 +104,7 @@ class HomePage extends ConsumerWidget {
                     _Header(family: family),
                     const SizedBox(height: AppSpacing.md),
                     const NotificationsBanner(),
+                    const GuideBanner(),
                     BalanceSection(
                       chips: [
                         if (ledger.value case final s?)
@@ -94,6 +114,8 @@ class HomePage extends ConsumerWidget {
                             '${100 - family.defaultSplitA}',
                       ],
                     ),
+                    const HomeTipSlot(tip: HomeTip.balance),
+                    const HomeTipSlot(tip: HomeTip.invite, arrowOnTop: false),
                     const InviteSection(),
                     const SizedBox(height: AppSpacing.xs),
                     Row(
