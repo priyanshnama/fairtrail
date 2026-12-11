@@ -1,3 +1,4 @@
+import 'package:fairtrail/core/design_system/atoms/pill_button.dart';
 import 'package:fairtrail/core/design_system/molecules/first_time_tip.dart';
 import 'package:fairtrail/core/design_system/organisms/app_bottom_bar.dart';
 import 'package:fairtrail/domain/events/expense_payload.dart';
@@ -105,17 +106,12 @@ void main() {
   });
 
   group('home tips', () {
-    testWidgets('solo, no expenses: add, invite, profile, once each', (
-      t,
-    ) async {
+    testWidgets('solo, no expenses: invite then profile, once each', (t) async {
       final store = _tipsUnseen();
       await _pump(t, store: store);
+      // The "Log your first expense" card covers the add tip.
       expect(find.byType(FirstTimeTip), findsOneWidget);
-      expect(find.text('Log an expense and attach a receipt.'), findsOneWidget);
-
-      await t.tap(_gotIt());
-      await t.pumpAndSettle();
-      expect(find.byType(FirstTimeTip), findsOneWidget);
+      expect(find.text('Log an expense and attach a receipt.'), findsNothing);
       expect(find.textContaining('Invite the other parent so'), findsOneWidget);
 
       await t.tap(_gotIt());
@@ -126,17 +122,33 @@ void main() {
       await t.tap(_gotIt());
       await t.pumpAndSettle();
       expect(find.byType(FirstTimeTip), findsNothing);
-      for (final k in [
-        SeenKeys.tipAdd,
-        SeenKeys.tipInvite,
-        SeenKeys.tipProfile,
-      ]) {
+      for (final k in [SeenKeys.tipInvite, SeenKeys.tipProfile]) {
         expect(store.isSeen(k), isTrue);
       }
 
       // Restart: nothing comes back.
       await _pump(t, store: store);
       expect(find.byType(FirstTimeTip), findsNothing);
+    });
+
+    testWidgets('the add tip waits for the first expense', (t) async {
+      final store = InMemorySeenFlagsStore({
+        SeenKeys.intro,
+        SeenKeys.guideDismissedBanner,
+        SeenKeys.tipBalance,
+        SeenKeys.tipInvite,
+        SeenKeys.tipProfile,
+      });
+      await _pump(t, store: store, withExpense: true);
+      expect(find.text('Log an expense and attach a receipt.'), findsOneWidget);
+    });
+
+    testWidgets('opening the add flow retires the add tip', (t) async {
+      final store = _tipsUnseen();
+      await _pump(t, store: store);
+      await t.tap(find.widgetWithText(PillButton, 'Add expense'));
+      await t.pumpAndSettle();
+      expect(store.isSeen(SeenKeys.tipAdd), isTrue);
     });
 
     testWidgets('with a balance, the balance tip comes first', (t) async {

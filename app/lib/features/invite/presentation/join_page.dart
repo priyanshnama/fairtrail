@@ -46,6 +46,7 @@ class _JoinPageState extends ConsumerState<JoinPage> {
       await ref
           .read(inviteRepositoryProvider)
           .acceptInvite(parseInviteToken(_input.text)!);
+      ref.read(justJoinedProvider.notifier).set(true);
       ref.invalidate(familyProvider);
     } on InviteFailure catch (e) {
       if (mounted) setState(() => _error = e.message);

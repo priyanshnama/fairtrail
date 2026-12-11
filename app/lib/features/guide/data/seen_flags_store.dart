@@ -12,6 +12,7 @@ class SeenKeys {
   static const tipProfile = 'tip.profile';
   static const tipExpenseActions = 'tip.expense_actions';
   static const guideDismissedBanner = 'guide.dismissed_banner';
+  static const joinedWelcome = 'joined_welcome';
 
   static const tips = {
     tipBalance,
@@ -21,7 +22,7 @@ class SeenKeys {
     tipExpenseActions,
   };
 
-  static const all = {intro, ...tips, guideDismissedBanner};
+  static const all = {intro, ...tips, guideDismissedBanner, joinedWelcome};
 }
 
 /// Remembers which one-time things the user has already seen.

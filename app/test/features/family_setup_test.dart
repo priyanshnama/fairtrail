@@ -27,6 +27,16 @@ Future<FakeFamilyRepository> _pump(WidgetTester tester) async {
 }
 
 void main() {
+  testWidgets('explains what the split percentage means', (tester) async {
+    await _pump(tester);
+    final helper = find.byKey(const Key('split-helper'));
+    expect(helper, findsOneWidget);
+    final text = tester.widget<Text>(helper).data!;
+    expect(text, contains('your share of each expense by default'));
+    expect(text, contains('change it on a single expense'));
+    expect(text, contains('every change stays visible'));
+  });
+
   testWidgets('needs at least one named child', (tester) async {
     final repo = await _pump(tester);
     await tester.tap(find.widgetWithText(PillButton, 'Continue'));

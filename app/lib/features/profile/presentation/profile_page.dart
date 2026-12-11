@@ -10,6 +10,7 @@ import '../../auth/application/auth_providers.dart';
 import '../../family/application/family_providers.dart';
 import '../../legal/application/legal_links.dart';
 import '../../notifications/application/notifications_controller.dart';
+import '../../notifications/presentation/notifications_prompt.dart';
 
 /// Profile: who the family is, the settings, and Sign out as the last row.
 class ProfilePage extends ConsumerWidget {
@@ -72,9 +73,14 @@ class ProfilePage extends ConsumerWidget {
                     _ => null,
                   },
                   onTap: push == NotificationsStatus.off
-                      ? () => ref
-                            .read(notificationsControllerProvider.notifier)
-                            .enable()
+                      ? () async {
+                          final notifications = ref.read(
+                            notificationsControllerProvider.notifier,
+                          );
+                          if (await confirmTurnOnNotifications(context)) {
+                            await notifications.enable();
+                          }
+                        }
                       : null,
                 ),
                 Divider(height: 1, color: p.hairlineSoft),

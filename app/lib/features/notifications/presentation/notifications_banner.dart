@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/design_system/tokens/app_tokens.dart';
 import '../application/notifications_controller.dart';
+import 'notifications_prompt.dart';
 
 /// Offers push notifications. The permission prompt appears only after the
 /// user taps Enable. Hidden when push is unavailable, on, or refused.
@@ -61,6 +62,7 @@ class _NotificationsBannerState extends ConsumerState<NotificationsBanner> {
 
   Future<void> _enable() async {
     final messenger = ScaffoldMessenger.of(context);
+    if (!await confirmTurnOnNotifications(context)) return;
     final ok = await ref
         .read(notificationsControllerProvider.notifier)
         .enable();

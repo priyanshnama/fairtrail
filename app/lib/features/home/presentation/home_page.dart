@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/design_system/atoms/category_tile.dart';
 import '../../../core/design_system/atoms/status_pill.dart';
+import '../../../core/design_system/molecules/empty_state_card.dart';
 import '../../../core/design_system/molecules/expense_card.dart';
 import '../../../core/design_system/molecules/quick_action.dart';
 import '../../../core/design_system/molecules/section_header.dart';
@@ -19,8 +20,10 @@ import '../../expenses/application/expense_providers.dart';
 import '../../export/presentation/export_pdf_action.dart';
 import '../../family/application/family_providers.dart';
 import '../../guide/application/guide_providers.dart';
+import '../../guide/data/seen_flags_store.dart';
 import '../../guide/presentation/tip_slots.dart';
 import '../../invite/presentation/invite_section.dart';
+import '../../invite/presentation/joined_welcome.dart';
 import '../../notifications/presentation/notifications_banner.dart';
 import '../../recurring/presentation/recurring_section.dart';
 
@@ -78,7 +81,7 @@ class HomePage extends ConsumerWidget {
                         context.push(AppRoutes.profile);
                     }
                   },
-                  onAdd: () => context.push(AppRoutes.addExpense),
+                  onAdd: () => _openAdd(context, ref),
                 ),
               ],
             ),
@@ -101,6 +104,7 @@ class HomePage extends ConsumerWidget {
                     AppSpacing.xl,
                   ),
                   children: [
+                    const JoinedWelcomeHost(),
                     _Header(family: family),
                     const SizedBox(height: AppSpacing.md),
                     const NotificationsBanner(),
@@ -146,7 +150,7 @@ class HomePage extends ConsumerWidget {
                     const SizedBox(height: 10),
                     ...ledger.when(
                       data: (state) =>
-                          _expenses(context, family, state.expenses),
+                          _expenses(context, ref, family, state.expenses),
                       loading: () => const [
                         Padding(
                           padding: EdgeInsets.all(AppSpacing.xl),
@@ -168,13 +172,30 @@ class HomePage extends ConsumerWidget {
     );
   }
 
+  /// Opens the add flow. Anyone who has done this no longer needs the
+  /// "log an expense" tip.
+  void _openAdd(BuildContext context, WidgetRef ref) {
+    ref.read(seenFlagsProvider.notifier).markSeen(SeenKeys.tipAdd);
+    context.push(AppRoutes.addExpense);
+  }
+
   List<Widget> _expenses(
     BuildContext context,
+    WidgetRef ref,
     Family family,
     List<Expense> expenses,
   ) {
     if (expenses.isEmpty) {
-      return const [_Message(text: 'No expenses yet. Tap + to log the first.')];
+      return [
+        EmptyStateCard(
+          title: 'Log your first expense',
+          body:
+              'Add an expense and attach a photo of the receipt. Both parents '
+              'see it in the same list.',
+          actionLabel: 'Add expense',
+          onAction: () => _openAdd(context, ref),
+        ),
+      ];
     }
     return [
       for (final e in expenses.reversed.take(_recentCount))

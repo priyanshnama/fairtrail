@@ -1,4 +1,5 @@
 import 'package:fairtrail/core/design_system/atoms/pill_button.dart';
+import 'package:fairtrail/core/design_system/molecules/empty_state_card.dart';
 import 'package:fairtrail/core/design_system/molecules/expense_card.dart';
 import 'package:fairtrail/core/design_system/organisms/app_bottom_bar.dart';
 import 'package:fairtrail/features/auth/application/auth_providers.dart';
@@ -51,10 +52,8 @@ void main() {
       expect(find.text('Search'), findsWidgets);
       expect(find.text('Export PDF'), findsOneWidget);
       expect(find.text('Recent'), findsOneWidget);
-      expect(
-        find.text('No expenses yet. Tap + to log the first.'),
-        findsOneWidget,
-      );
+      expect(find.byType(EmptyStateCard), findsOneWidget);
+      expect(find.text('Log your first expense'), findsOneWidget);
       expect(find.byType(AppBottomBar), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
@@ -71,11 +70,28 @@ void main() {
       await tester.tap(save);
       await tester.pumpAndSettle();
       expect(find.byType(ExpenseCard), findsOneWidget);
+      // The first-expense card goes away once there is an expense.
+      expect(find.byType(EmptyStateCard), findsNothing);
+      expect(find.text('Log your first expense'), findsNothing);
       expect(find.text('Pending'), findsOneWidget);
       expect(find.text(r'$12.50'), findsWidgets);
       expect(tester.takeException(), isNull);
     });
   }
+
+  testWidgets('first-expense card: Add expense opens the add flow', (
+    tester,
+  ) async {
+    await pumpHome(tester, dark: false);
+    expect(
+      find.textContaining('attach a photo of the receipt'),
+      findsOneWidget,
+    );
+    await tester.tap(find.widgetWithText(PillButton, 'Add expense'));
+    await tester.pumpAndSettle();
+    expect(find.byType(HomePage), findsNothing);
+    expect(find.byKey(const Key('amount')), findsOneWidget);
+  });
 
   testWidgets('bottom bar opens search', (tester) async {
     await pumpHome(tester, dark: false);

@@ -6,6 +6,8 @@ import 'package:fairtrail/features/expenses/application/expense_providers.dart';
 import 'package:fairtrail/features/family/application/family_providers.dart';
 import 'package:fairtrail/features/family/presentation/family_setup_page.dart';
 import 'package:fairtrail/features/home/presentation/home_page.dart';
+import 'package:fairtrail/features/guide/application/guide_providers.dart';
+import 'package:fairtrail/features/guide/data/seen_flags_store.dart';
 import 'package:fairtrail/features/invite/application/invite_providers.dart';
 import 'package:fairtrail/features/invite/data/invite_repository.dart';
 import 'package:fairtrail/features/invite/presentation/join_page.dart';
@@ -20,7 +22,11 @@ late FakeFamilyRepository fam;
 late FakeInviteRepository invites;
 late FakeShareService share;
 
-Future<void> _pump(WidgetTester tester, {Family? family}) async {
+Future<void> _pump(
+  WidgetTester tester, {
+  Family? family,
+  InMemorySeenFlagsStore? seen,
+}) async {
   tester.view.physicalSize = const Size(800, 2000);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
@@ -30,6 +36,7 @@ Future<void> _pump(WidgetTester tester, {Family? family}) async {
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
+        if (seen != null) seenFlagsStoreProvider.overrideWithValue(seen),
         authRepositoryProvider.overrideWithValue(
           FakeAuthRepository(userId: 'user-1'),
         ),
@@ -82,6 +89,24 @@ void main() {
       expect(find.text('Share invite again'), findsOneWidget);
     });
 
+    testWidgets('after sharing, a line says what happens next', (tester) async {
+      await _pump(tester, family: _solo);
+      expect(find.textContaining('What happens next'), findsNothing);
+      await tester.tap(find.text('Create invite link'));
+      await tester.pumpAndSettle();
+      expect(
+        find.textContaining(
+          'they open the link or paste the code, sign in with Google, and '
+          'you will both see the same list',
+        ),
+        findsOneWidget,
+      );
+      // Sharing again still works.
+      await tester.tap(find.text('Share invite again'));
+      await tester.pumpAndSettle();
+      expect(share.shared, hasLength(2));
+    });
+
     testWidgets('an existing open invite is reused, not duplicated', (
       tester,
     ) async {
@@ -131,6 +156,52 @@ void main() {
       expect(invites.accepted, [FakeInviteRepository.token]);
       expect(find.byType(HomePage), findsOneWidget);
       expect(find.text('Invite the other parent'), findsNothing);
+    });
+
+    testWidgets('joining shows a welcome once, naming the child', (
+      tester,
+    ) async {
+      final seen = InMemorySeenFlagsStore({
+        SeenKeys.intro,
+        ...SeenKeys.tips,
+        SeenKeys.guideDismissedBanner,
+      });
+      await _pump(tester, seen: seen);
+      await tester.tap(find.text('The other parent invited me'));
+      await tester.pumpAndSettle();
+      await tester.enterText(field, FakeInviteRepository.token);
+      await tester.tap(joinButton);
+      await tester.pumpAndSettle();
+
+      expect(find.byType(HomePage), findsOneWidget);
+      expect(find.text("You've joined Ava's family"), findsOneWidget);
+      expect(
+        find.text('You can approve, dispute or mark expenses as paid.'),
+        findsOneWidget,
+      );
+      expect(find.text('Fairtrail is free for you.'), findsOneWidget);
+      expect(
+        find.textContaining('Nothing is ever edited silently'),
+        findsOneWidget,
+      );
+      expect(seen.isSeen(SeenKeys.joinedWelcome), isTrue);
+
+      await tester.tap(find.text('Got it'));
+      await tester.pumpAndSettle();
+      expect(find.text("You've joined Ava's family"), findsNothing);
+    });
+
+    testWidgets('no welcome when it was already seen on this phone', (
+      tester,
+    ) async {
+      await _pump(tester, seen: InMemorySeenFlagsStore(SeenKeys.all));
+      await tester.tap(find.text('The other parent invited me'));
+      await tester.pumpAndSettle();
+      await tester.enterText(field, FakeInviteRepository.token);
+      await tester.tap(joinButton);
+      await tester.pumpAndSettle();
+      expect(find.byType(HomePage), findsOneWidget);
+      expect(find.textContaining("You've joined"), findsNothing);
     });
 
     testWidgets('a bare code works too', (tester) async {

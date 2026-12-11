@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../balance/application/balance_providers.dart';
+import '../../expenses/application/expense_providers.dart';
 import '../../family/application/family_providers.dart';
 import '../data/seen_flags_store.dart';
 
@@ -51,14 +52,18 @@ enum HomeTip {
 }
 
 /// The one Home tip to show now: the first unseen one that applies, in order.
+/// The add tip waits until there is an expense: with none, Home already shows
+/// the "Log your first expense" card.
 HomeTip? nextHomeTip({
   required Set<String> seen,
   required bool hasBalance,
   required bool isSolo,
+  required bool hasExpenses,
 }) {
   for (final tip in HomeTip.values) {
     if (seen.contains(tip.key)) continue;
     if (tip == HomeTip.balance && !hasBalance) continue;
+    if (tip == HomeTip.add && !hasExpenses) continue;
     if (tip == HomeTip.invite && !isSolo) continue;
     return tip;
   }
@@ -69,9 +74,11 @@ final homeTipProvider = Provider<HomeTip?>((ref) {
   final family = ref.watch(familyProvider).value;
   if (family == null) return null;
   final summary = ref.watch(balanceSummaryProvider).value;
+  final expenses = ref.watch(ledgerStateProvider).value?.expenses;
   return nextHomeTip(
     seen: ref.watch(seenFlagsProvider),
     hasBalance: summary != null && !summary.isEmpty,
     isSolo: family.isSolo,
+    hasExpenses: expenses != null && expenses.isNotEmpty,
   );
 });

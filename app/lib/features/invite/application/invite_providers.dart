@@ -20,3 +20,16 @@ final openInviteProvider = FutureProvider<Invite?>((ref) async {
   if (family == null) return null;
   return ref.watch(inviteRepositoryProvider).fetchOpenInvite(family.id);
 }, retry: (retryCount, error) => null);
+
+/// True from the moment this user joins the other parent's family until Home
+/// has shown (or skipped) the welcome sheet.
+final justJoinedProvider = NotifierProvider<JustJoinedNotifier, bool>(
+  JustJoinedNotifier.new,
+);
+
+class JustJoinedNotifier extends Notifier<bool> {
+  @override
+  bool build() => false;
+
+  void set(bool value) => state = value;
+}

@@ -100,10 +100,11 @@ class _FamilySetupPageState extends ConsumerState<FamilySetupPage> {
                         const SizedBox(height: AppSpacing.md),
                         _Section(
                           title: 'Agreed split',
-                          hint:
-                              'Use the split from your agreement or court '
-                              'order. You can use a different split on a '
-                              'single expense.',
+                          hint: 'Use the split from your agreement or court order.',
+                          footer:
+                              'This is your share of each expense by '
+                              'default. You can change it on a single '
+                              'expense, and every change stays visible.',
                           child: SplitPicker(
                             yourShare: _yourShare,
                             onChanged: (v) => setState(() => _yourShare = v),
@@ -145,10 +146,16 @@ class _FamilySetupPageState extends ConsumerState<FamilySetupPage> {
 }
 
 class _Section extends StatelessWidget {
-  const _Section({required this.title, required this.child, this.hint});
+  const _Section({
+    required this.title,
+    required this.child,
+    this.hint,
+    this.footer,
+  });
 
   final String title;
   final String? hint;
+  final String? footer;
   final Widget child;
 
   @override
@@ -171,6 +178,14 @@ class _Section extends StatelessWidget {
           ],
           const SizedBox(height: AppSpacing.md),
           child,
+          if (footer != null) ...[
+            const SizedBox(height: AppSpacing.sm),
+            Text(
+              footer!,
+              key: const Key('split-helper'),
+              style: AppText.caption.copyWith(color: p.muted),
+            ),
+          ],
         ],
       ),
     );

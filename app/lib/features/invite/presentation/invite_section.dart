@@ -18,6 +18,7 @@ class InviteSection extends ConsumerStatefulWidget {
 
 class _InviteSectionState extends ConsumerState<InviteSection> {
   bool _busy = false;
+  bool _shared = false;
   String? _error;
 
   Future<void> _invite() async {
@@ -34,6 +35,7 @@ class _InviteSectionState extends ConsumerState<InviteSection> {
           await repo.createInvite(family.id);
       ref.invalidate(openInviteProvider);
       await ref.read(shareServiceProvider).shareText(_message(invite.token));
+      if (mounted) setState(() => _shared = true);
     } catch (_) {
       if (mounted) {
         setState(() => _error = 'Could not create the invite. Try again.');
@@ -58,7 +60,10 @@ class _InviteSectionState extends ConsumerState<InviteSection> {
       padding: const EdgeInsets.only(bottom: AppSpacing.sm),
       child: AccentInfoCard(
         title: 'Invite the other parent',
-        body: open == null
+        body: _shared
+            ? 'What happens next: they open the link or paste the code, sign '
+                  'in with Google, and you will both see the same list.'
+            : open == null
             ? 'You can log expenses on your own. Invite them so they can '
                   'approve, dispute or mark expenses as paid. It is free for '
                   'them.'

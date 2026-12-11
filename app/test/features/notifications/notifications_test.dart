@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:fairtrail/core/design_system/atoms/pill_button.dart';
+import 'package:fairtrail/core/design_system/molecules/info_sheet_content.dart';
 import 'package:fairtrail/features/auth/application/auth_providers.dart';
 import 'package:fairtrail/features/expenses/application/expense_providers.dart';
 import 'package:fairtrail/features/family/application/family_providers.dart';
@@ -8,6 +10,7 @@ import 'package:fairtrail/features/notifications/data/device_token_repository.da
 import 'package:fairtrail/features/notifications/data/push_service.dart';
 import 'package:fairtrail/features/notifications/presentation/notifications_banner.dart';
 import 'package:fairtrail/core/routing/app_router.dart';
+import 'package:fairtrail/features/profile/presentation/profile_page.dart';
 import 'package:fairtrail/main.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -180,9 +183,89 @@ void main() {
     expect(push.requests, 0);
     await tester.tap(find.text('Enable notifications'));
     await tester.pumpAndSettle();
+    // The reason comes first; Android is not asked yet.
+    expect(find.text('Turn on notifications?'), findsOneWidget);
+    expect(find.textContaining('never show amounts'), findsWidgets);
+    expect(push.requests, 0);
+    await tester.tap(find.widgetWithText(PillButton, 'Turn on'));
+    await tester.pumpAndSettle();
+    expect(find.text('Turn on notifications?'), findsNothing);
     expect(push.requests, 1);
     expect(repo.registered, ['tok-1']);
     expect(find.text('Enable notifications'), findsNothing);
+  });
+
+  testWidgets('pre-prompt: Not now never asks Android and keeps the banner', (
+    tester,
+  ) async {
+    final push = FakePushService();
+    final repo = FakeDeviceTokenRepository();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          pushServiceProvider.overrideWithValue(push),
+          deviceTokenRepositoryProvider.overrideWithValue(repo),
+        ],
+        child: const MaterialApp(home: Scaffold(body: NotificationsBanner())),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Enable notifications'));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.descendant(
+        of: find.byType(InfoSheetContent),
+        matching: find.text('Not now'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Turn on notifications?'), findsNothing);
+    expect(push.requests, 0);
+    expect(repo.registered, isEmpty);
+    expect(find.text('Enable notifications'), findsOneWidget);
+  });
+
+  testWidgets('profile Turn on: reason first, Android asked only on Turn on', (
+    tester,
+  ) async {
+    final push = FakePushService();
+    final repo = FakeDeviceTokenRepository();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          pushServiceProvider.overrideWithValue(push),
+          deviceTokenRepositoryProvider.overrideWithValue(repo),
+          authRepositoryProvider.overrideWithValue(
+            FakeAuthRepository(userId: 'user-1'),
+          ),
+          familyRepositoryProvider.overrideWithValue(FakeFamilyRepository()),
+        ],
+        child: const MaterialApp(home: ProfilePage()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // Not now: nothing is asked.
+    await tester.tap(find.text('Turn on'));
+    await tester.pumpAndSettle();
+    expect(find.text('Turn on notifications?'), findsOneWidget);
+    await tester.tap(
+      find.descendant(
+        of: find.byType(InfoSheetContent),
+        matching: find.text('Not now'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(push.requests, 0);
+
+    // Turn on: now Android is asked and the token is registered.
+    await tester.tap(find.text('Turn on'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(PillButton, 'Turn on'));
+    await tester.pumpAndSettle();
+    expect(push.requests, 1);
+    expect(repo.registered, ['tok-1']);
+    expect(find.text('On'), findsOneWidget);
   });
 
   testWidgets('banner: hidden when unavailable; Not now hides it', (
