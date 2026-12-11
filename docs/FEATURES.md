@@ -63,7 +63,7 @@ Guiding rules from the brief:
 
 ## Cut from V1
 
-In-app payments, messaging, calendar, onboarding tours, and everything under "Later" above.
+In-app payments, messaging, calendar, and everything under "Later" above. (First-run intro, tooltips and in-app guide were pulled into V1 on 2026-12-11; see `docs/plans/2026-12-11-launch-readiness.md`.)
 
 ## Non-functional requirements
 
