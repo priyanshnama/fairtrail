@@ -3,9 +3,12 @@
          no exact-alarm permission is requested. POST_NOTIFICATIONS is asked at
          runtime (Android 13+); RECEIVE_BOOT_COMPLETED re-arms reminders after a reboot. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+    <!-- Supabase API calls and Google sign-in. The debug manifest declares this
+         too, but release builds need it here. -->
+    <uses-permission android:name="android.permission.INTERNET"/>
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
     <application
-        android:label="fairtrail"
+        android:label="Fairtrail"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity
