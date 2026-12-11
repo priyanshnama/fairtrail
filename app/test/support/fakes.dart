@@ -1,9 +1,15 @@
+import 'package:fairtrail/domain/events/event_type.dart';
+import 'package:fairtrail/domain/events/hash_chain.dart';
+import 'package:fairtrail/domain/events/ledger_event.dart';
+import 'package:fairtrail/domain/models/family_plan.dart';
+import 'package:fairtrail/domain/models/record_certificate.dart';
+import 'package:fairtrail/features/export/data/certificate_repository.dart';
+import 'package:fairtrail/features/billing/data/family_plan_repository.dart';
+
 import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
-import 'package:fairtrail/domain/events/event_type.dart';
-import 'package:fairtrail/domain/events/ledger_event.dart';
 import 'package:fairtrail/domain/models/family.dart';
 import 'package:fairtrail/features/auth/data/auth_repository.dart';
 import 'package:fairtrail/features/expenses/data/ledger_repository.dart';
@@ -59,6 +65,25 @@ class FakeFamilyRepository implements FamilyRepository {
   @override
   Future<Family?> fetchMyFamily() async => family;
 
+  final addedChildren = <String>[];
+
+  @override
+  Future<void> addChild({
+    required String familyId,
+    required String name,
+  }) async {
+    addedChildren.add(name);
+    family = Family(
+      id: family!.id,
+      defaultSplitA: family!.defaultSplitA,
+      children: [
+        ...family!.children,
+        Child(id: 'c${family!.children.length}', name: name),
+      ],
+      members: family!.members,
+    );
+  }
+
   @override
   Future<Family> createFamily({
     required int splitA,
@@ -101,6 +126,9 @@ class FakeLedgerRepository implements LedgerRepository {
   final events = <LedgerEvent>[];
   bool failAdd = false;
 
+  /// When set, appends throw this text (for example `plan_limit_receipts`).
+  String? failWith;
+
   /// The receipt passed to the last [addExpense], if any.
   ReceiptImage? lastReceipt;
 
@@ -132,6 +160,7 @@ class FakeLedgerRepository implements LedgerRepository {
     required String payload,
     ReceiptImage? receipt,
   }) async {
+    if (failWith != null) throw Exception(failWith);
     if (failAdd) throw Exception('network');
     lastReceipt = receipt;
     final n = events.length + 1;
@@ -199,6 +228,146 @@ class FakeInviteRepository implements InviteRepository {
         FamilyMember(userId: 'someone-else', role: ParentRole.parentA),
         FamilyMember(userId: 'user-1', role: ParentRole.parentB),
       ],
+    );
+  }
+}
+
+/// Plan answers for tests. Defaults to a free family with nothing used.
+class FakeFamilyPlanRepository implements FamilyPlanRepository {
+  FakeFamilyPlanRepository({this.plan = FamilyPlan.free});
+
+  FamilyPlan plan;
+  bool verifyResult = true;
+  final verified = <String>[];
+  int trialStarts = 0;
+
+  @override
+  Future<FamilyPlan> fetch(String familyId) async => plan;
+
+  @override
+  Future<FamilyPlan> startTrial(String familyId) async {
+    if (!plan.canStartTrial) throw Exception('trial_already_used');
+    trialStarts++;
+    return plan = FamilyPlan(
+      tier: PlanTier.trial,
+      receiptsUsed: plan.receiptsUsed,
+      receiptsLimit: plan.receiptsLimit,
+      resetsAt: plan.resetsAt,
+      children: plan.children,
+      childrenLimit: plan.childrenLimit,
+      canStartTrial: false,
+      trialEndsAt: DateTime.now().toUtc().add(const Duration(days: 7)),
+    );
+  }
+
+  @override
+  Future<bool> verifyPurchase(String familyId, String purchaseToken) async {
+    verified.add(purchaseToken);
+    if (verifyResult) {
+      plan = FamilyPlan(
+        tier: PlanTier.pro,
+        receiptsUsed: plan.receiptsUsed,
+        receiptsLimit: plan.receiptsLimit,
+        resetsAt: plan.resetsAt,
+        children: plan.children,
+        childrenLimit: plan.childrenLimit,
+        canStartTrial: plan.canStartTrial,
+        proUntil: DateTime.now().toUtc().add(const Duration(days: 365)),
+      );
+    }
+    return verifyResult;
+  }
+}
+
+/// An active Pro family, for tests of paid features.
+const proPlan = FamilyPlan(
+  tier: PlanTier.pro,
+  receiptsUsed: 0,
+  receiptsLimit: 5,
+  resetsAt: null,
+  children: 1,
+  childrenLimit: 1,
+  canStartTrial: true,
+);
+
+/// Builds a valid hash chain of expense events for [familyId], for tests that
+/// need the ledger to verify (export). Payloads are minimal but valid.
+List<LedgerEvent> chainedEvents(String familyId, {int count = 2}) {
+  final out = <LedgerEvent>[];
+  var prev = genesisHash;
+  for (var i = 1; i <= count; i++) {
+    final draft = LedgerEvent(
+      id: 'event-$i',
+      familyId: familyId,
+      seq: i,
+      type: EventType.expenseCreated,
+      actorId: 'user-1',
+      refEventId: null,
+      createdAt: DateTime.utc(2026, 12, 10, 8, i),
+      payload: canonicalJson({
+        'amount_minor': 1000 * i,
+        'currency': 'USD',
+        'date': '2026-12-10',
+        'child_id': 'c0',
+        'category': 'school',
+        'payer_share_percent': 50,
+      }),
+      prevHash: prev,
+      hash: '',
+    );
+    final e = LedgerEvent(
+      id: draft.id,
+      familyId: familyId,
+      seq: i,
+      type: draft.type,
+      actorId: draft.actorId,
+      refEventId: null,
+      createdAt: draft.createdAt,
+      payload: draft.payload,
+      prevHash: prev,
+      hash: computeEventHash(draft),
+    );
+    out.add(e);
+    prev = e.hash;
+  }
+  return out;
+}
+
+/// Issues certificates for whatever the fake ledger currently ends with.
+class FakeCertificateRepository implements CertificateRepository {
+  FakeCertificateRepository(this.ledger);
+
+  final FakeLedgerRepository ledger;
+  final requested = <int>[];
+
+  /// Throw this once (for example a [StaleHeadException]) before succeeding.
+  Object? failOnce;
+  Object? failAlways;
+
+  @override
+  Future<RecordCertificate> issue({
+    required String familyId,
+    required int headSeq,
+  }) async {
+    requested.add(headSeq);
+    if (failAlways != null) throw failAlways!;
+    if (failOnce != null) {
+      final e = failOnce!;
+      failOnce = null;
+      throw e;
+    }
+    final head = ledger.events.last;
+    return RecordCertificate(
+      id: '6f1f0d2e-6b7c-4a0e-9d57-0c2a8f6f1c11',
+      headSeq: head.seq,
+      headHash: head.hash,
+      periodStart: ledger.events.first.createdAt,
+      periodEnd: head.createdAt,
+      issuedAt: DateTime.utc(2026, 12, 11, 9),
+      keyId: 'k1',
+      signedString: 'fairtrail-record-v1|signed',
+      signature: 'c2ln',
+      verifyUrl: 'https://fairtrail.ganax.app/verify/?c=6f1f0d2e#${head.hash}',
     );
   }
 }

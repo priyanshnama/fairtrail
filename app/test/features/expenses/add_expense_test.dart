@@ -3,6 +3,10 @@ import 'package:fairtrail/core/design_system/atoms/pill_button.dart';
 import 'dart:convert';
 
 import 'package:fairtrail/domain/events/expense_payload.dart';
+import 'package:fairtrail/domain/models/family_plan.dart';
+import 'package:fairtrail/features/billing/application/billing_controller.dart';
+import 'package:fairtrail/features/billing/application/plan_providers.dart';
+import 'package:fairtrail/features/billing/presentation/paywall_page.dart';
 import 'package:fairtrail/features/auth/application/auth_providers.dart';
 import 'package:fairtrail/features/expenses/application/expense_providers.dart';
 import 'package:fairtrail/features/expenses/data/receipt_image.dart';
@@ -13,15 +17,18 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../support/fake_billing_store.dart';
 import '../../support/fakes.dart';
 
 late FakeLedgerRepository ledger;
 late FakeReceiptPicker picker;
+late FakeFamilyPlanRepository plans;
 
 Future<void> _openAddExpense(
   WidgetTester tester, {
   int splitA = 60,
   List<String> children = const ['Ava'],
+  FamilyPlan plan = FamilyPlan.free,
 }) async {
   tester.view.physicalSize = const Size(800, 2400);
   tester.view.devicePixelRatio = 1;
@@ -31,6 +38,7 @@ Future<void> _openAddExpense(
   await fam.createFamily(splitA: splitA, childNames: children);
   ledger = FakeLedgerRepository();
   picker = FakeReceiptPicker();
+  plans = FakeFamilyPlanRepository(plan: plan);
 
   await tester.pumpWidget(
     ProviderScope(
@@ -41,6 +49,8 @@ Future<void> _openAddExpense(
         familyRepositoryProvider.overrideWithValue(fam),
         ledgerRepositoryProvider.overrideWithValue(ledger),
         receiptPickerProvider.overrideWithValue(picker),
+        billingStoreProvider.overrideWithValue(FakeBillingStore()),
+        familyPlanRepositoryProvider.overrideWithValue(plans),
       ],
       child: const FairtrailApp(),
     ),
@@ -89,7 +99,7 @@ void main() {
   testWidgets('a custom category is saved namespaced with its label', (
     tester,
   ) async {
-    await _openAddExpense(tester);
+    await _openAddExpense(tester, plan: proPlan);
     await tester.enterText(find.byKey(const Key('amount')), '12');
     await tester.ensureVisible(find.byKey(const Key('add-category')));
     await tester.tap(find.byKey(const Key('add-category')));
@@ -208,5 +218,82 @@ void main() {
     await tester.pumpAndSettle();
     await _tapSave(tester);
     expect(_savedPayload()['payer_share_percent'], 70);
+  });
+
+  group('free plan limits', () {
+    const atLimit = FamilyPlan(
+      tier: PlanTier.free,
+      receiptsUsed: 5,
+      receiptsLimit: 5,
+      resetsAt: null,
+      children: 1,
+      childrenLimit: 1,
+      canStartTrial: true,
+    );
+
+    testWidgets('5 of 5 shows the panel and does not open the form', (
+      tester,
+    ) async {
+      await _openAddExpense(tester, plan: atLimit);
+      expect(find.byKey(const Key('plan-limit-panel')), findsOneWidget);
+      expect(find.textContaining('5 of 5 used'), findsOneWidget);
+      expect(find.byKey(const Key('amount')), findsNothing);
+      expect(find.text('Start 7-day free trial'), findsOneWidget);
+      expect(find.text('See Pro'), findsOneWidget);
+      expect(ledger.events, isEmpty);
+    });
+
+    testWidgets('a server limit error on save shows the panel', (tester) async {
+      await _openAddExpense(tester);
+      await tester.enterText(find.byKey(const Key('amount')), '12');
+      ledger.failWith = 'plan_limit_receipts';
+      plans.plan = atLimit;
+      await _tapSave(tester);
+      expect(find.byKey(const Key('plan-limit-panel')), findsOneWidget);
+      expect(ledger.events, isEmpty);
+    });
+
+    testWidgets('4 of 5 still opens the form', (tester) async {
+      await _openAddExpense(
+        tester,
+        plan: const FamilyPlan(
+          tier: PlanTier.free,
+          receiptsUsed: 4,
+          receiptsLimit: 5,
+          resetsAt: null,
+          children: 1,
+          childrenLimit: 1,
+          canStartTrial: true,
+        ),
+      );
+      expect(find.byKey(const Key('amount')), findsOneWidget);
+      expect(find.byKey(const Key('plan-limit-panel')), findsNothing);
+    });
+
+    testWidgets('starting the trial from the panel opens the form', (
+      tester,
+    ) async {
+      await _openAddExpense(tester, plan: atLimit);
+      await tester.tap(find.text('Start 7-day free trial'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('amount')), findsOneWidget);
+    });
+
+    testWidgets('See Pro opens the paywall', (tester) async {
+      await _openAddExpense(tester, plan: atLimit);
+      await tester.tap(find.text('See Pro'));
+      await tester.pumpAndSettle();
+      expect(find.byType(PaywallPage), findsOneWidget);
+    });
+
+    testWidgets('a custom category on a free plan goes to the paywall', (
+      tester,
+    ) async {
+      await _openAddExpense(tester);
+      await tester.ensureVisible(find.byKey(const Key('add-category')));
+      await tester.tap(find.byKey(const Key('add-category')));
+      await tester.pumpAndSettle();
+      expect(find.byType(PaywallPage), findsOneWidget);
+    });
   });
 }

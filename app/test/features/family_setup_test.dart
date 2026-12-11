@@ -45,7 +45,7 @@ void main() {
     expect(repo.createCalls, isEmpty);
   });
 
-  testWidgets('creates the family with chosen children and split', (
+  testWidgets('creates the family with one child and the chosen split', (
     tester,
   ) async {
     final repo = await _pump(tester);
@@ -53,35 +53,23 @@ void main() {
       find.widgetWithText(TextFormField, "Child's name"),
       ' Ava ',
     );
-    await tester.tap(find.text('Add another child'));
-    await tester.pump();
-    await tester.enterText(
-      find.widgetWithText(TextFormField, "Child 2's name"),
-      'Ben',
-    );
     await tester.tap(find.text('60/40'));
     await tester.pump();
     await tester.tap(find.widgetWithText(PillButton, 'Continue'));
     await tester.pumpAndSettle();
 
     expect(repo.createCalls.single.splitA, 60);
-    expect(repo.createCalls.single.names, ['Ava', 'Ben']);
+    expect(repo.createCalls.single.names, ['Ava']);
   });
 
-  testWidgets('a removed child is not submitted', (tester) async {
-    final repo = await _pump(tester);
-    await tester.enterText(
-      find.widgetWithText(TextFormField, "Child's name"),
-      'Ava',
-    );
-    await tester.tap(find.text('Add another child'));
-    await tester.pump();
-    await tester.tap(find.byTooltip('Remove').last);
-    await tester.pump();
-    await tester.tap(find.widgetWithText(PillButton, 'Continue'));
-    await tester.pumpAndSettle();
-
-    expect(repo.createCalls.single.names, ['Ava']);
+  testWidgets('setup takes a single child and says more come with Pro', (
+    tester,
+  ) async {
+    await _pump(tester);
+    expect(find.widgetWithText(TextFormField, "Child's name"), findsOneWidget);
+    expect(find.text('Add another child'), findsNothing);
+    expect(find.byKey(const Key('children-pro-note')), findsOneWidget);
+    expect(find.textContaining('Pro'), findsWidgets);
   });
 
   testWidgets('shows an error when saving fails', (tester) async {

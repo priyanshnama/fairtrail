@@ -36,9 +36,10 @@ const _pages = [
   ),
   _IntroPage(
     Icons.favorite_border_rounded,
-    'Free to log',
-    'Logging is always free, and the other parent never pays. A PDF copy of '
-        'your record is the only paid part.',
+    'Free to start',
+    'Your history and balance are always free, and the other parent never '
+        'has to pay. Pro removes the monthly receipt limit and adds a signed '
+        'record, for the whole family.',
   ),
 ];
 

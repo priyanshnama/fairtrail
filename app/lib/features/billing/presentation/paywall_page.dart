@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -6,15 +5,13 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/design_system/atoms/pill_button.dart';
 import '../../../core/design_system/tokens/app_tokens.dart';
 import '../../../core/design_system/tokens/app_typography.dart';
+import '../../../domain/models/family_plan.dart';
 import '../application/billing_controller.dart';
-import '../application/play_billing_export_access.dart';
+import '../application/plan_providers.dart';
 import '../data/billing_store.dart';
 
-/// Whether developer-only controls (such as the test export unlock) are shown.
-/// Defaults to [kDebugMode]; tests override it to prove release builds hide them.
-final debugToolsEnabledProvider = Provider<bool>((ref) => kDebugMode);
-
-/// Explains the PDF export options. Logging stays free; only export is paid.
+/// Explains Fairtrail Pro. Pro belongs to the whole family and either parent can
+/// buy it. Reading the history and the shared record always stays free.
 class PaywallPage extends ConsumerStatefulWidget {
   const PaywallPage({super.key});
 
@@ -29,23 +26,14 @@ class _PaywallPageState extends ConsumerState<PaywallPage> {
   Widget build(BuildContext context) {
     final state = ref.watch(billingControllerProvider);
     final controller = ref.read(billingControllerProvider.notifier);
+    final plan = ref.watch(familyPlanProvider).value ?? FamilyPlan.free;
     final p = context.palette;
-    final ent = state.entitlement;
 
     String priceOf(String id, String fallback) =>
         state.product(id)?.price ?? fallback;
     final canBuy = state.available && !state.busy;
-    final showSingle = !ent.isPro && ent.exportCredits == 0;
-    // Pro is bought as a plan, so a credit holder only sees the Pro plans.
-    final selected = (!showSingle && _selected == BillingIds.exportSingle)
-        ? BillingIds.proYearly
-        : _selected;
-
-    final continueLabel = switch (selected) {
-      BillingIds.exportSingle => 'Buy one export',
-      BillingIds.proMonthly => 'Continue with Pro, monthly',
-      _ => 'Continue with Pro, yearly',
-    };
+    final isPro = plan.tier == PlanTier.pro;
+    final isTrial = plan.tier == PlanTier.trial;
 
     return Scaffold(
       body: SafeArea(
@@ -81,58 +69,47 @@ class _PaywallPageState extends ConsumerState<PaywallPage> {
                       color: p.accent,
                       borderRadius: BorderRadius.circular(18),
                     ),
-                    child: Icon(Icons.task_outlined, color: p.onAccent),
+                    child: Icon(Icons.verified_outlined, color: p.onAccent),
                   ),
                   const SizedBox(height: AppSpacing.md),
                   Text(
-                    'Take your record with you',
+                    'Fairtrail Pro, for your whole family',
                     style: AppText.headline.copyWith(color: p.ink),
                   ),
                   const SizedBox(height: AppSpacing.sm),
                   Text(
-                    'Logging expenses, receipts, the balance, approving and '
-                    'disputing are free, for both parents, always. You only '
-                    'pay if you want a PDF copy of the record.',
+                    'Reading your history and the balance is always free. Pro '
+                    'removes the monthly receipt limit and adds the signed '
+                    'record. One subscription covers both parents, and either '
+                    'of you can buy it.',
                     style: AppText.body.copyWith(color: p.muted),
                   ),
                   const SizedBox(height: AppSpacing.lg),
-                  if (ent.isPro)
-                    _Note(
+                  if (isPro)
+                    const _Note(
                       text:
-                          'Pro is active. You can export as many PDFs as you '
-                          'like.',
+                          'Pro is active for your family. Thank you. Manage '
+                          'or cancel it in Google Play.',
                     )
-                  else if (ent.exportCredits > 0)
+                  else if (isTrial)
                     _Note(
                       text:
-                          'You have ${ent.exportCredits} export '
-                          '${ent.exportCredits == 1 ? 'credit' : 'credits'} '
-                          'ready. Go back and export.',
+                          'Your free trial is active'
+                          '${plan.trialEndsAt == null ? '' : ' until ${_date(plan.trialEndsAt!)}'}'
+                          '. Everything in Pro is unlocked.',
                     ),
                   if (state.status == BillingStatus.loading)
                     const Padding(
                       padding: EdgeInsets.all(AppSpacing.lg),
                       child: Center(child: CircularProgressIndicator()),
                     ),
-                  if (!ent.isPro) ...[
-                    if (showSingle) ...[
-                      _PlanCard(
-                        title: 'One export',
-                        detail: 'Pay once for a single PDF. No subscription.',
-                        price: priceOf(BillingIds.exportSingle, r'$4.99'),
-                        selected: selected == BillingIds.exportSingle,
-                        onTap: () =>
-                            setState(() => _selected = BillingIds.exportSingle),
-                      ),
-                      const SizedBox(height: AppSpacing.md),
-                    ],
+                  if (!isPro) ...[
                     _PlanCard(
                       title: 'Pro, yearly',
-                      detail:
-                          'Unlimited exports. Cancel any time in Google Play.',
+                      detail: 'Cancel any time in Google Play.',
                       price:
                           '${priceOf(BillingIds.proYearly, r'$29.99')} / year',
-                      selected: selected == BillingIds.proYearly,
+                      selected: _selected == BillingIds.proYearly,
                       badge: 'Best value',
                       onTap: () =>
                           setState(() => _selected = BillingIds.proYearly),
@@ -140,24 +117,34 @@ class _PaywallPageState extends ConsumerState<PaywallPage> {
                     const SizedBox(height: AppSpacing.md),
                     _PlanCard(
                       title: 'Pro, monthly',
-                      detail:
-                          'Unlimited exports and history search. Cancel any '
-                          'time in Google Play.',
+                      detail: 'Cancel any time in Google Play.',
                       price:
                           '${priceOf(BillingIds.proMonthly, r'$3.99')} / month',
-                      selected: selected == BillingIds.proMonthly,
+                      selected: _selected == BillingIds.proMonthly,
                       onTap: () =>
                           setState(() => _selected = BillingIds.proMonthly),
                     ),
                     const SizedBox(height: AppSpacing.lg),
-                    const _Benefit(
-                      'Every expense, receipt and timestamp in one file',
-                    ),
-                    const _Benefit(
-                      'Corrections and disputes shown, never hidden',
-                    ),
-                    const _Benefit('Integrity check of the full history'),
                   ],
+                  const _Benefit('A signed, independently checkable record'),
+                  Padding(
+                    padding: const EdgeInsets.only(
+                      left: 26,
+                      bottom: AppSpacing.sm,
+                    ),
+                    child: Text(
+                      'Anyone can edit a screenshot. The signed record carries '
+                      'a fingerprint that Fairtrail signed, and anyone can '
+                      'check it on a public page without signing in. If a '
+                      'single entry were changed, the check would fail.',
+                      key: const Key('screenshot-note'),
+                      style: AppText.caption.copyWith(color: p.muted),
+                    ),
+                  ),
+                  const _Benefit('Unlimited receipts, every month'),
+                  const _Benefit('Search your whole history'),
+                  const _Benefit('Recurring reminders and custom categories'),
+                  const _Benefit('More than one child'),
                   if (state.message != null) ...[
                     const SizedBox(height: AppSpacing.md),
                     Text(
@@ -168,28 +155,11 @@ class _PaywallPageState extends ConsumerState<PaywallPage> {
                   ],
                   const SizedBox(height: AppSpacing.md),
                   Text(
-                    'The PDF is a printable copy of the shared record. It is '
-                    'not legal advice.',
+                    'The signed record proves the history has not been changed '
+                    'since it was issued. It is a printable copy of the '
+                    'shared record and is not legal advice.',
                     style: AppText.caption.copyWith(color: p.muted),
                   ),
-                  if (ref.watch(debugToolsEnabledProvider)) ...[
-                    const SizedBox(height: AppSpacing.lg),
-                    PillButton(
-                      key: const Key('test-unlock-export'),
-                      label: 'Test: export without paying',
-                      variant: PillButtonVariant.secondary,
-                      onPressed: () {
-                        ref.read(testExportUnlockProvider.notifier).unlock();
-                        context.pop();
-                      },
-                    ),
-                    const SizedBox(height: AppSpacing.xs),
-                    Text(
-                      'Debug builds only. Not shown in the released app.',
-                      textAlign: TextAlign.center,
-                      style: AppText.caption.copyWith(color: p.muted),
-                    ),
-                  ],
                 ],
               ),
             ),
@@ -203,17 +173,32 @@ class _PaywallPageState extends ConsumerState<PaywallPage> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  if (!ent.isPro)
+                  if (!isPro && plan.canStartTrial)
                     PillButton(
-                      label: continueLabel,
+                      label: 'Start 7-day free trial',
                       variant: PillButtonVariant.amber,
                       busy: state.status == BillingStatus.purchasing,
-                      onPressed: canBuy ? () => controller.buy(selected) : null,
+                      onPressed: state.busy ? null : controller.startTrial,
                     ),
-                  if (ent.canExport)
+                  if (!isPro)
+                    PillButton(
+                      label: _selected == BillingIds.proMonthly
+                          ? 'Continue with Pro, monthly'
+                          : 'Continue with Pro, yearly',
+                      variant: plan.canStartTrial
+                          ? PillButtonVariant.secondary
+                          : PillButtonVariant.amber,
+                      busy:
+                          !plan.canStartTrial &&
+                          state.status == BillingStatus.purchasing,
+                      onPressed: canBuy
+                          ? () => controller.buy(_selected)
+                          : null,
+                    ),
+                  if (isPro || isTrial)
                     TextButton(
                       onPressed: () => context.pop(),
-                      child: const Text('Back to export'),
+                      child: const Text('Back'),
                     ),
                   TextButton(
                     onPressed: state.busy ? null : controller.restore,
@@ -229,6 +214,11 @@ class _PaywallPageState extends ConsumerState<PaywallPage> {
         ),
       ),
     );
+  }
+
+  static String _date(DateTime d) {
+    final l = d.toLocal();
+    return '${l.day}/${l.month}/${l.year}';
   }
 }
 

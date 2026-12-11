@@ -1,3 +1,5 @@
+import 'package:fairtrail/domain/models/family_plan.dart';
+import 'package:fairtrail/features/billing/application/plan_providers.dart';
 import 'package:fairtrail/domain/events/event_type.dart';
 import 'package:fairtrail/domain/events/expense_payload.dart';
 import 'package:fairtrail/features/auth/application/auth_providers.dart';
@@ -5,7 +7,6 @@ import 'package:fairtrail/features/billing/application/billing_controller.dart';
 import 'package:fairtrail/features/billing/presentation/paywall_page.dart';
 import 'package:fairtrail/features/expenses/application/expense_providers.dart';
 import 'package:fairtrail/features/family/application/family_providers.dart';
-import 'package:fairtrail/features/search/application/search_access.dart';
 import 'package:fairtrail/features/search/presentation/search_page.dart';
 import 'package:fairtrail/main.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -74,7 +75,9 @@ Future<FakeLedgerRepository> _open(
         ledgerRepositoryProvider.overrideWithValue(ledger),
         receiptPickerProvider.overrideWithValue(FakeReceiptPicker()),
         billingStoreProvider.overrideWithValue(FakeBillingStore()),
-        if (!allowed) canSearchHistoryProvider.overrideWithValue(false),
+        familyPlanRepositoryProvider.overrideWithValue(
+          FakeFamilyPlanRepository(plan: allowed ? proPlan : FamilyPlan.free),
+        ),
       ],
       child: const FairtrailApp(),
     ),

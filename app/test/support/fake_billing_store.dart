@@ -9,11 +9,6 @@ class FakeBillingStore implements BillingStore {
   bool failBuy = false;
   List<StoreProduct> products = const [
     StoreProduct(
-      id: BillingIds.exportSingle,
-      title: 'One export',
-      price: r'$4.99',
-    ),
-    StoreProduct(
       id: BillingIds.proMonthly,
       title: 'Pro monthly',
       price: r'$3.99',
@@ -32,7 +27,7 @@ class FakeBillingStore implements BillingStore {
   StoreEvent Function(String productId)? nextBuy;
 
   final bought = <String>[];
-  final consumed = <String>[];
+  final acknowledged = <String>[];
   int _n = 0;
   final _events = StreamController<StoreEvent>.broadcast();
 
@@ -63,8 +58,7 @@ class FakeBillingStore implements BillingStore {
   Future<List<StorePurchase>> restore() async => List.of(owned);
 
   @override
-  Future<void> consume(StorePurchase purchase) async {
-    consumed.add(purchase.id);
-    owned.removeWhere((p) => p.id == purchase.id);
+  Future<void> acknowledge(StorePurchase purchase) async {
+    acknowledged.add(purchase.id);
   }
 }

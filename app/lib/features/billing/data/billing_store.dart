@@ -2,11 +2,10 @@
 class BillingIds {
   const BillingIds._();
 
-  static const exportSingle = 'export_single';
   static const proMonthly = 'pro_monthly';
   static const proYearly = 'pro_yearly';
 
-  static const all = {exportSingle, proMonthly, proYearly};
+  static const all = {proMonthly, proYearly};
   static bool isPro(String id) => id == proMonthly || id == proYearly;
 }
 
@@ -23,7 +22,7 @@ class StoreProduct {
   final String price;
 }
 
-/// A purchase the store says the user currently owns and has not used up.
+/// A purchase the store says the user currently owns.
 class StorePurchase {
   const StorePurchase({required this.id, required this.productId});
 
@@ -71,10 +70,10 @@ abstract class BillingStore {
   /// Starts the purchase flow. Outcome arrives on [events].
   Future<void> buy(String productId);
 
-  /// Everything the user currently owns: active subscriptions and unused
-  /// single-export purchases. Authoritative: replaces any local view.
+  /// Active subscriptions the Google account owns. Authoritative.
   Future<List<StorePurchase>> restore();
 
-  /// Uses up a single-export purchase so it cannot be spent twice.
-  Future<void> consume(StorePurchase purchase);
+  /// Tells Play the purchase was delivered. Call only after the server has
+  /// verified it; an unacknowledged purchase is refunded by Play after 3 days.
+  Future<void> acknowledge(StorePurchase purchase);
 }

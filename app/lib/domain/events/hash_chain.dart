@@ -26,20 +26,22 @@ Object? _sorted(Object? v) {
 ///
 ///   sha256(prev_hash|seq|id|family_id|type|actor_id|ref_event_id|
 ///          created_at_epoch_micros|payload)
-String computeEventHash(LedgerEvent e) {
-  final input = [
-    e.prevHash,
-    e.seq,
-    e.id,
-    e.familyId,
-    e.type.wire,
-    e.actorId,
-    e.refEventId ?? '',
-    e.createdAt.toUtc().microsecondsSinceEpoch,
-    e.payload,
-  ].join('|');
-  return sha256.convert(utf8.encode(input)).toString();
-}
+String computeEventHash(LedgerEvent e) =>
+    sha256.convert(utf8.encode(eventHashInput(e))).toString();
+
+/// The exact text that is hashed for [e]. Printed in the signed export's
+/// verification appendix so anyone can recompute the chain.
+String eventHashInput(LedgerEvent e) => [
+  e.prevHash,
+  e.seq,
+  e.id,
+  e.familyId,
+  e.type.wire,
+  e.actorId,
+  e.refEventId ?? '',
+  e.createdAt.toUtc().microsecondsSinceEpoch,
+  e.payload,
+].join('|');
 
 /// Result of checking a family's chain.
 class ChainVerification {

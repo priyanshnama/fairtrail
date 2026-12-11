@@ -40,7 +40,6 @@ class _ExportPdfActionState extends ConsumerState<ExportPdfAction> {
       await ref
           .read(pdfSharerProvider)
           .share(bytes, 'fairtrail-expense-record.pdf');
-      await access.recordExport();
     } catch (_) {
       messenger.showSnackBar(
         const SnackBar(content: Text('Could not export the PDF.')),

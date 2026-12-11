@@ -1,8 +1,10 @@
 import 'dart:typed_data';
 
+import 'package:barcode/barcode.dart';
 import 'package:pdf/widgets.dart' as pw;
 
 import '../../../domain/events/event_type.dart';
+import '../../../domain/events/hash_chain.dart';
 import '../../../domain/events/ledger_event.dart';
 import '../../../domain/models/expense.dart';
 import '../../../domain/models/expense_category.dart';
@@ -28,11 +30,13 @@ Future<Uint8List> buildExportPdf(ExportData data, {bool compress = true}) {
   final labels = _Labels(data.family);
 
   doc.addPage(_titlePage(data, labels));
+  doc.addPage(_signaturePage(data));
   doc.addPage(_summaryPage(data, labels));
   for (final e in data.state.expenses) {
     doc.addPage(_expensePage(data, labels, e));
   }
   doc.addPage(_integrityPage(data));
+  doc.addPage(_appendixPage(data));
   return doc.save();
 }
 
@@ -367,3 +371,121 @@ pw.MultiPage _integrityPage(ExportData data) {
     ],
   );
 }
+
+// ---- signed record -------------------------------------------------------
+
+/// Wording for the signature page. "Tamper-evident" and "independently
+/// verifiable" are the claims; it never says the record is court-approved or
+/// admissible.
+const signatureExplanation =
+    'Fairtrail signed the fingerprint of this ledger when this record was '
+    'issued. The fingerprint is the hash of the last entry, which depends on '
+    'every entry before it, so the record is tamper-evident: if any entry '
+    'were changed, added or removed, the fingerprint would no longer match. '
+    'Anyone can check the signature and the fingerprint on the verification '
+    'page without signing in. The signature does not say that what was '
+    'logged is true, only that the history listed here is unchanged since it '
+    'was issued.';
+
+pw.Page _signaturePage(ExportData data) {
+  final c = data.certificate;
+  return pw.Page(
+    build: (_) => pw.Column(
+      crossAxisAlignment: pw.CrossAxisAlignment.start,
+      children: [
+        pw.Text(
+          'Signed record',
+          style: pw.TextStyle(fontSize: 22, fontWeight: pw.FontWeight.bold),
+        ),
+        pw.SizedBox(height: 10),
+        pw.Text(signatureExplanation),
+        pw.SizedBox(height: 14),
+        pw.Row(
+          crossAxisAlignment: pw.CrossAxisAlignment.start,
+          children: [
+            pw.BarcodeWidget(
+              barcode: Barcode.qrCode(),
+              data: c.verifyUrl,
+              width: 110,
+              height: 110,
+            ),
+            pw.SizedBox(width: 14),
+            pw.Expanded(
+              child: pw.Column(
+                crossAxisAlignment: pw.CrossAxisAlignment.start,
+                children: [
+                  pw.Text('Verify this record', style: _h2),
+                  pw.SizedBox(height: 4),
+                  pw.Text('Scan the code or open:'),
+                  pw.Text(c.verifyUrl, style: const pw.TextStyle(fontSize: 8)),
+                ],
+              ),
+            ),
+          ],
+        ),
+        pw.SizedBox(height: 14),
+        _kv('Certificate', c.id),
+        _kv('Events covered', '${c.headSeq}'),
+        _kv(
+          'Period',
+          '${formatTimestamp(c.periodStart)} to ${formatTimestamp(c.periodEnd)}',
+        ),
+        _kv('Issued', formatTimestamp(c.issuedAt)),
+        _kv('Signing key', c.keyId),
+        pw.SizedBox(height: 6),
+        pw.Text(
+          'Fingerprint',
+          style: pw.TextStyle(fontWeight: pw.FontWeight.bold),
+        ),
+        pw.Text(c.headHash, style: _mono),
+        pw.SizedBox(height: 6),
+        pw.Text(
+          'Signed text',
+          style: pw.TextStyle(fontWeight: pw.FontWeight.bold),
+        ),
+        pw.Text(c.signedString, style: _mono),
+        pw.SizedBox(height: 6),
+        pw.Text(
+          'Signature (Ed25519)',
+          style: pw.TextStyle(fontWeight: pw.FontWeight.bold),
+        ),
+        pw.Text(c.signature, style: _mono),
+      ],
+    ),
+  );
+}
+
+final _mono = pw.TextStyle(font: pw.Font.courier(), fontSize: 7);
+
+/// Splits one hash-input line into pieces that fit the page. Every piece but
+/// the last ends with a backslash, which the verify page strips and joins on.
+/// A hash input always ends with `}` (the payload), so the last piece never
+/// carries a marker.
+List<String> appendixSegments(String input, {int width = 100}) {
+  if (input.length <= width) return [input];
+  final out = <String>[];
+  for (var i = 0; i < input.length; i += width) {
+    final end = i + width < input.length ? i + width : input.length;
+    out.add(input.substring(i, end) + (end < input.length ? '\\' : ''));
+  }
+  return out;
+}
+
+pw.MultiPage _appendixPage(ExportData data) => pw.MultiPage(
+  build: (_) => [
+    pw.Text('Verification appendix', style: _h2),
+    pw.SizedBox(height: 6),
+    pw.Text(
+      'One entry per line group: the exact text that is hashed for each ledger '
+      'entry, in order. A line ending in a backslash continues on the next '
+      'line. Paste these lines into the verification page to recompute the '
+      'chain in your browser and compare it with the fingerprint above.',
+    ),
+    pw.SizedBox(height: 8),
+    for (final e in data.events) ...[
+      for (final line in appendixSegments(eventHashInput(e)))
+        pw.Text(line, style: _mono),
+      pw.SizedBox(height: 3),
+    ],
+  ],
+);

@@ -2,8 +2,9 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../family/application/family_providers.dart';
 import '../data/billing_store.dart';
-import 'entitlement.dart';
+import 'plan_providers.dart';
 
 enum BillingStatus { loading, ready, purchasing, pending, restoring }
 
@@ -12,7 +13,6 @@ class BillingState {
     this.status = BillingStatus.loading,
     this.available = true,
     this.products = const [],
-    this.entitlement = Entitlement.none,
     this.message,
   });
 
@@ -21,7 +21,6 @@ class BillingState {
   /// False when the store cannot be reached (no Play services, offline).
   final bool available;
   final List<StoreProduct> products;
-  final Entitlement entitlement;
 
   /// Latest user-facing note: an error or a result such as "Nothing to restore".
   final String? message;
@@ -42,17 +41,17 @@ class BillingState {
     BillingStatus? status,
     bool? available,
     List<StoreProduct>? products,
-    Entitlement? entitlement,
     String? Function()? message,
   }) => BillingState(
     status: status ?? this.status,
     available: available ?? this.available,
     products: products ?? this.products,
-    entitlement: entitlement ?? this.entitlement,
     message: message != null ? message() : this.message,
   );
 }
 
+/// Talks to the store. Who is Pro is decided by the server: a purchase only
+/// counts once `verify-purchase` has confirmed it with Google.
 class BillingController extends Notifier<BillingState> {
   StreamSubscription<StoreEvent>? _sub;
   Future<void>? _loading;
@@ -67,7 +66,7 @@ class BillingController extends Notifier<BillingState> {
     return const BillingState();
   }
 
-  /// Completes once products and owned purchases have been fetched.
+  /// Completes once products have been fetched.
   Future<void> ready() => _loading ?? Future.value();
 
   Future<void> _load() async {
@@ -82,12 +81,7 @@ class BillingController extends Notifier<BillingState> {
         return;
       }
       final products = await _store.loadProducts();
-      final owned = await _store.restore();
-      state = state.copyWith(
-        status: BillingStatus.ready,
-        products: products,
-        entitlement: Entitlement(owned),
-      );
+      state = state.copyWith(status: BillingStatus.ready, products: products);
     } catch (_) {
       state = state.copyWith(
         status: BillingStatus.ready,
@@ -97,24 +91,42 @@ class BillingController extends Notifier<BillingState> {
     }
   }
 
-  void _onEvent(StoreEvent e) {
+  /// Sends the purchase to the server; on success acknowledges it with Play and
+  /// refreshes the plan. Returns whether the server confirmed it.
+  Future<bool> _verify(StorePurchase purchase) async {
+    final family = ref.read(familyProvider).value;
+    if (family == null) return false;
+    final ok = await ref
+        .read(familyPlanRepositoryProvider)
+        .verifyPurchase(family.id, purchase.id);
+    if (ok) {
+      await _store.acknowledge(purchase);
+      ref.invalidate(familyPlanProvider);
+    }
+    return ok;
+  }
+
+  Future<void> _onEvent(StoreEvent e) async {
     switch (e) {
       case StorePurchased(:final purchase):
-        final owned = [
-          for (final p in state.entitlement.owned)
-            if (p.id != purchase.id) p,
-          purchase,
-        ];
+        bool ok;
+        try {
+          ok = await _verify(purchase);
+        } catch (_) {
+          ok = false;
+        }
         state = state.copyWith(
           status: BillingStatus.ready,
-          entitlement: Entitlement(owned),
-          message: () => null,
+          message: () => ok
+              ? null
+              : 'We could not confirm your purchase yet. Tap Restore '
+                    'purchases in a moment; you have not been charged twice.',
         );
       case StorePending():
         state = state.copyWith(
           status: BillingStatus.pending,
           message: () =>
-              'Your payment is still being processed. Export unlocks as soon '
+              'Your payment is still being processed. Pro unlocks as soon '
               'as Google Play confirms it.',
         );
       case StoreCancelled():
@@ -146,6 +158,33 @@ class BillingController extends Notifier<BillingState> {
     }
   }
 
+  /// Starts the family's once-only 7-day trial (either parent can).
+  Future<void> startTrial() async {
+    await ready(); // the trial needs no store, but do not race the first load
+    if (state.busy) return;
+    final family = ref.read(familyProvider).value;
+    if (family == null) return;
+    state = state.copyWith(
+      status: BillingStatus.purchasing,
+      message: () => null,
+    );
+    try {
+      await ref.read(familyPlanRepositoryProvider).startTrial(family.id);
+      ref.invalidate(familyPlanProvider);
+      state = state.copyWith(status: BillingStatus.ready);
+    } catch (_) {
+      ref.invalidate(familyPlanProvider);
+      state = state.copyWith(
+        status: BillingStatus.ready,
+        message: () =>
+            'Could not start the trial. It may already have been used.',
+      );
+    }
+  }
+
+  /// Re-sends whatever the Google account owns to the server, so a purchase
+  /// made on another phone (or lost to a failed check) is picked up for this
+  /// family.
   Future<void> restore() async {
     if (state.busy) return;
     state = state.copyWith(
@@ -154,12 +193,17 @@ class BillingController extends Notifier<BillingState> {
     );
     try {
       final owned = await _store.restore();
+      var confirmed = false;
+      for (final p in owned) {
+        if (await _verify(p)) confirmed = true;
+      }
       state = state.copyWith(
         status: BillingStatus.ready,
-        entitlement: Entitlement(owned),
         message: () => owned.isEmpty
             ? 'No earlier purchases found for this Google account.'
-            : 'Purchases restored.',
+            : confirmed
+            ? 'Purchases restored.'
+            : 'We found a purchase but could not confirm it. Try again soon.',
       );
     } catch (_) {
       state = state.copyWith(
@@ -167,20 +211,6 @@ class BillingController extends Notifier<BillingState> {
         message: () => 'Could not restore purchases. Please try again.',
       );
     }
-  }
-
-  /// Uses up one single-export credit. No-op for Pro or when none is left.
-  Future<void> spendCredit() async {
-    final ent = state.entitlement;
-    if (ent.isPro || ent.credits.isEmpty) return;
-    final credit = ent.credits.first;
-    await _store.consume(credit);
-    state = state.copyWith(
-      entitlement: Entitlement([
-        for (final p in ent.owned)
-          if (p.id != credit.id) p,
-      ]),
-    );
   }
 }
 

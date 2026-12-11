@@ -1,9 +1,12 @@
 import 'dart:convert';
 
+import 'package:crypto/crypto.dart';
+
 import 'package:fairtrail/domain/events/event_type.dart';
 import 'package:fairtrail/domain/events/hash_chain.dart';
 import 'package:fairtrail/domain/events/ledger_event.dart';
 import 'package:fairtrail/domain/models/family.dart';
+import 'package:fairtrail/domain/models/record_certificate.dart';
 import 'package:fairtrail/domain/services/ledger_fold.dart';
 import 'package:fairtrail/features/export/application/export_data.dart';
 import 'package:fairtrail/features/export/application/pdf_export_builder.dart';
@@ -66,12 +69,26 @@ List<LedgerEvent> _chain(List<(EventType, String, String?, String)> steps) {
   return out;
 }
 
+RecordCertificate _certificate(List<LedgerEvent> events) => RecordCertificate(
+  id: '6f1f0d2e-6b7c-4a0e-9d57-0c2a8f6f1c11',
+  headSeq: events.isEmpty ? 0 : events.last.seq,
+  headHash: events.isEmpty ? genesisHash : events.last.hash,
+  periodStart: DateTime.utc(2026, 12, 2, 9, 0, 5),
+  periodEnd: DateTime.utc(2026, 12, 2, 9, 2, 5),
+  issuedAt: DateTime.utc(2026, 12, 10, 12, 30),
+  keyId: 'k1',
+  signedString: 'fairtrail-record-v1|6f1f0d2e|3|HEAD|1|2|3|k1',
+  signature: 'c2lnbmF0dXJl',
+  verifyUrl: 'https://fairtrail.ganax.app/verify/?c=6f1f0d2e#HEAD',
+);
+
 ExportData _data(List<LedgerEvent> events) => ExportData(
   family: _family,
   events: events,
   state: foldLedger(events),
   verification: verifyChain(events),
   exportedAt: DateTime.utc(2026, 12, 10, 12, 30),
+  certificate: _certificate(events),
 );
 
 Future<String> _text(ExportData d) async {
@@ -168,5 +185,65 @@ void main() {
 
   test('formatAmount groups thousands and uses the currency code', () {
     expect(formatAmount(120050, 'INR'), '1,200.50 INR');
+  });
+
+  group('signed record', () {
+    test(
+      'signature page carries the certificate and tamper-evident wording',
+      () async {
+        final text = await _text(_data(events));
+        final c = _certificate(events);
+        expect(text, contains('Signed record'));
+        expect(text, contains(c.id));
+        expect(text, contains(c.verifyUrl));
+        expect(text, contains(c.signedString));
+        expect(text, contains(c.signature));
+        expect(text, contains(c.keyId));
+        expect(text, contains('2026-12-10 12:30:00 UTC')); // issue time
+        expect(text, contains('2026-12-02 09:00:05 UTC')); // period start
+        expect(text, contains('2026-12-02 09:02:05 UTC')); // period end
+        expect(text, contains('tamper-evident'));
+        expect(text, contains('Events covered'));
+        final lower = text.toLowerCase();
+        expect(lower, isNot(contains('court-approved')));
+        expect(lower, isNot(contains('admissible')));
+      },
+    );
+
+    test('appendix lets anyone recompute the chain to the fingerprint', () {
+      // What the verify page does: join split pieces, hash each line, check
+      // the links, and land on the certificate's fingerprint.
+      final printed = [
+        for (final e in events) ...appendixSegments(eventHashInput(e)),
+      ];
+      final joined = <String>[];
+      var open = '';
+      for (final line in printed) {
+        if (line.endsWith(r'\')) {
+          open += line.substring(0, line.length - 1);
+        } else {
+          joined.add(open + line);
+          open = '';
+        }
+      }
+      expect(joined, [for (final e in events) eventHashInput(e)]);
+      var prev = genesisHash;
+      for (var i = 0; i < joined.length; i++) {
+        final parts = joined[i].split('|');
+        expect(parts.first, prev);
+        expect(parts[1], '${i + 1}');
+        prev = sha256.convert(utf8.encode(joined[i])).toString();
+      }
+      expect(prev, _certificate(events).headHash);
+    });
+
+    test('long lines are split with a marker and short ones are not', () {
+      expect(appendixSegments('abc', width: 10), ['abc']);
+      expect(appendixSegments('a' * 25, width: 10), [
+        '${'a' * 10}\\',
+        '${'a' * 10}\\',
+        'a' * 5,
+      ]);
+    });
   });
 }

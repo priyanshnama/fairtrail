@@ -12,6 +12,10 @@ abstract class FamilyRepository {
     required int splitA,
     required List<String> childNames,
   });
+
+  /// Adds a child. The server refuses it for a free family
+  /// (`plan_limit_children`); callers check the plan first.
+  Future<void> addChild({required String familyId, required String name});
 }
 
 class SupabaseFamilyRepository implements FamilyRepository {
@@ -44,6 +48,17 @@ class SupabaseFamilyRepository implements FamilyRepository {
       params: {'split_a': splitA, 'child_names': childNames},
     );
     return _load(id);
+  }
+
+  @override
+  Future<void> addChild({
+    required String familyId,
+    required String name,
+  }) async {
+    await _client.from('children').insert({
+      'family_id': familyId,
+      'name': name.trim(),
+    });
   }
 
   Future<Family> _load(String familyId) async {

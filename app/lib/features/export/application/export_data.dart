@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import '../../../domain/events/hash_chain.dart';
 import '../../../domain/events/ledger_event.dart';
 import '../../../domain/models/family.dart';
+import '../../../domain/models/record_certificate.dart';
 import '../../../domain/services/ledger_fold.dart';
 
 /// Everything the PDF needs, gathered up front so building it is pure.
@@ -13,6 +14,7 @@ class ExportData {
     required this.state,
     required this.verification,
     required this.exportedAt,
+    required this.certificate,
     this.receipts = const {},
   });
 
@@ -26,6 +28,9 @@ class ExportData {
   /// When the export was made (device time; the ledger itself only uses
   /// server time).
   final DateTime exportedAt;
+
+  /// Fairtrail's signature over this ledger's fingerprint.
+  final RecordCertificate certificate;
 
   /// Receipt bytes by storage path. A path with no entry could not be fetched.
   final Map<String, Uint8List> receipts;

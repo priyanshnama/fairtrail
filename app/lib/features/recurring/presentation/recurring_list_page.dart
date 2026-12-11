@@ -12,6 +12,7 @@ import '../../../domain/models/recurring_template.dart';
 import '../../../domain/services/recurrence.dart';
 import '../../../domain/services/recurring_schedule.dart';
 import '../../auth/application/auth_providers.dart';
+import '../../billing/application/plan_providers.dart';
 import '../../family/application/family_providers.dart';
 import '../application/recurring_providers.dart';
 
@@ -27,11 +28,13 @@ class RecurringListPage extends ConsumerWidget {
     final userId = ref.watch(authUserIdProvider).value;
     final today = ref.watch(todayProvider);
     final p = context.palette;
+    final paid = ref.watch(hasPaidPlanProvider);
 
     return Scaffold(
       appBar: AppBar(title: const Text('Recurring expenses')),
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => context.push(AppRoutes.newRecurring),
+        onPressed: () =>
+            context.push(paid ? AppRoutes.newRecurring : AppRoutes.paywall),
         icon: const Icon(Icons.add),
         label: const Text('New recurring'),
       ),

@@ -7,9 +7,7 @@ import 'core/config/app_config.dart';
 import 'core/design_system/tokens/app_theme.dart';
 import 'core/routing/app_router.dart';
 import 'features/billing/application/billing_controller.dart';
-import 'features/billing/application/play_billing_export_access.dart';
 import 'features/billing/data/play_billing_store.dart';
-import 'features/export/application/export_access.dart';
 import 'features/recurring/application/recurring_providers.dart';
 import 'features/recurring/data/reminder_scheduler.dart';
 import 'features/guide/application/guide_providers.dart';
@@ -36,7 +34,6 @@ Future<void> main() async {
           LocalNotificationsReminderScheduler(),
         ),
         pushServiceProvider.overrideWithValue(push),
-        exportAccessProvider.overrideWith(playBillingExportAccessFactory),
       ],
       child: const FairtrailApp(),
     ),

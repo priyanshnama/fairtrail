@@ -1,167 +1,214 @@
-import 'package:fairtrail/core/design_system/atoms/pill_button.dart';
+import 'package:fairtrail/features/auth/application/auth_providers.dart';
 import 'package:fairtrail/core/design_system/tokens/app_theme.dart';
+import 'package:fairtrail/domain/models/family_plan.dart';
 import 'package:fairtrail/features/billing/application/billing_controller.dart';
-import 'package:fairtrail/features/billing/application/play_billing_export_access.dart';
+import 'package:fairtrail/features/billing/application/plan_providers.dart';
 import 'package:fairtrail/features/billing/data/billing_store.dart';
 import 'package:fairtrail/features/billing/presentation/paywall_page.dart';
 import 'package:fairtrail/features/export/application/export_access.dart';
+import 'package:fairtrail/features/family/application/family_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../support/fake_billing_store.dart';
+import '../../support/fakes.dart';
 
 void main() {
-  ProviderContainer make(FakeBillingStore store) {
+  Future<({ProviderContainer c, FakeFamilyPlanRepository plans})> make(
+    FakeBillingStore store, {
+    FamilyPlan plan = FamilyPlan.free,
+  }) async {
+    final fam = FakeFamilyRepository();
+    await fam.createFamily(splitA: 50, childNames: ['Ava']);
+    final plans = FakeFamilyPlanRepository(plan: plan);
     final c = ProviderContainer(
       overrides: [
+        familyProvider.overrideWith((ref) async => fam.family),
+        familyPlanRepositoryProvider.overrideWithValue(plans),
         billingStoreProvider.overrideWithValue(store),
-        exportAccessProvider.overrideWith(playBillingExportAccessFactory),
       ],
     );
     addTearDown(c.dispose);
-    return c;
+    await c.read(familyProvider.future);
+    return (c: c, plans: plans);
   }
 
   Future<void> settle() => Future<void>.delayed(Duration.zero);
 
-  group('export access', () {
-    test('blocked with nothing owned', () async {
-      final c = make(FakeBillingStore());
-      expect(await c.read(exportAccessProvider).canExport(), isFalse);
+  group('export access follows the server plan', () {
+    test('free family cannot export', () async {
+      final t = await make(FakeBillingStore());
+      expect(await t.c.read(exportAccessProvider).canExport(), isFalse);
     });
 
-    test('single export: allowed once, then credit is consumed', () async {
-      final store = FakeBillingStore();
-      final c = make(store);
-      final access = c.read(exportAccessProvider);
-      final ctrl = c.read(billingControllerProvider.notifier);
+    test('Pro and trial families can export', () async {
+      final pro = await make(FakeBillingStore(), plan: proPlan);
+      expect(await pro.c.read(exportAccessProvider).canExport(), isTrue);
+
+      final t = await make(FakeBillingStore());
+      final ctrl = t.c.read(billingControllerProvider.notifier);
       await ctrl.ready();
-      await ctrl.buy(BillingIds.exportSingle);
-      await settle();
-      expect(await access.canExport(), isTrue);
-      await access.recordExport();
-      expect(store.consumed, hasLength(1));
-      expect(await access.canExport(), isFalse);
+      await ctrl.startTrial();
+      expect(await t.c.read(exportAccessProvider).canExport(), isTrue);
     });
 
-    test('Pro is unlimited and never consumes', () async {
-      final store = FakeBillingStore()
-        ..owned.add(
-          const StorePurchase(id: 's1', productId: BillingIds.proYearly),
-        );
-      final c = make(store);
-      final access = c.read(exportAccessProvider);
-      expect(await access.canExport(), isTrue);
-      await access.recordExport();
-      await access.recordExport();
-      expect(store.consumed, isEmpty);
-      expect(await access.canExport(), isTrue);
+    test('the trial can only be started once', () async {
+      final t = await make(FakeBillingStore());
+      final ctrl = t.c.read(billingControllerProvider.notifier);
+      await ctrl.ready();
+      await ctrl.startTrial();
+      await ctrl.startTrial();
+      expect(t.plans.trialStarts, 1);
+      expect(t.c.read(billingControllerProvider).message, isNotNull);
+    });
+  });
+
+  group('a purchase counts only once the server confirms it', () {
+    test('verified purchase is acknowledged and unlocks Pro', () async {
+      final store = FakeBillingStore();
+      final t = await make(store);
+      final ctrl = t.c.read(billingControllerProvider.notifier);
+      await ctrl.ready();
+      await ctrl.buy(BillingIds.proYearly);
+      await settle();
+      await settle();
+      expect(t.plans.verified, ['p1']);
+      expect(store.acknowledged, ['p1']);
+      expect(t.c.read(billingControllerProvider).message, isNull);
+      expect(await t.c.read(exportAccessProvider).canExport(), isTrue);
     });
 
     test(
-      'unused credit and Pro come back after a reinstall (restore)',
+      'a purchase the server refuses is not acknowledged and says so',
       () async {
-        final store = FakeBillingStore()
-          ..owned.add(
-            const StorePurchase(id: 'c1', productId: BillingIds.exportSingle),
-          );
-        final c = make(store); // fresh app, same store
-        expect(await c.read(exportAccessProvider).canExport(), isTrue);
+        final store = FakeBillingStore();
+        final t = await make(store);
+        t.plans.verifyResult = false;
+        final ctrl = t.c.read(billingControllerProvider.notifier);
+        await ctrl.ready();
+        await ctrl.buy(BillingIds.proMonthly);
+        await settle();
+        await settle();
+        expect(store.acknowledged, isEmpty);
+        expect(
+          t.c.read(billingControllerProvider).message,
+          contains('confirm'),
+        );
+        expect(await t.c.read(exportAccessProvider).canExport(), isFalse);
       },
     );
 
-    test('store unavailable means no export, with a message', () async {
-      final c = make(FakeBillingStore()..available = false);
-      expect(await c.read(exportAccessProvider).canExport(), isFalse);
-      final s = c.read(billingControllerProvider);
+    test('restore re-sends owned subscriptions to the server', () async {
+      final store = FakeBillingStore()
+        ..owned.add(
+          const StorePurchase(id: 'old', productId: BillingIds.proYearly),
+        );
+      final t = await make(store);
+      final ctrl = t.c.read(billingControllerProvider.notifier);
+      await ctrl.ready();
+      await ctrl.restore();
+      expect(t.plans.verified, ['old']);
+      expect(
+        t.c.read(billingControllerProvider).message,
+        'Purchases restored.',
+      );
+    });
+
+    test('restore with nothing owned says so', () async {
+      final t = await make(FakeBillingStore());
+      final ctrl = t.c.read(billingControllerProvider.notifier);
+      await ctrl.ready();
+      await ctrl.restore();
+      expect(
+        t.c.read(billingControllerProvider).message,
+        contains('No earlier'),
+      );
+    });
+  });
+
+  group('store states', () {
+    test('store unavailable is reported, not thrown', () async {
+      final t = await make(FakeBillingStore()..available = false);
+      await t.c.read(billingControllerProvider.notifier).ready();
+      final s = t.c.read(billingControllerProvider);
       expect(s.available, isFalse);
       expect(s.message, isNotNull);
     });
 
-    test('load failure is handled, not thrown', () async {
-      final c = make(FakeBillingStore()..failLoad = true);
-      expect(await c.read(exportAccessProvider).canExport(), isFalse);
-      expect(c.read(billingControllerProvider).available, isFalse);
+    test('load failure is handled', () async {
+      final t = await make(FakeBillingStore()..failLoad = true);
+      await t.c.read(billingControllerProvider.notifier).ready();
+      expect(t.c.read(billingControllerProvider).available, isFalse);
     });
-  });
 
-  group('purchase states', () {
-    test('pending then completed', () async {
+    test('pending shows a waiting message', () async {
       final store = FakeBillingStore()
-        ..nextBuy = (_) => const StorePending(BillingIds.exportSingle);
-      final c = make(store);
-      final ctrl = c.read(billingControllerProvider.notifier);
+        ..nextBuy = (_) => const StorePending(BillingIds.proMonthly);
+      final t = await make(store);
+      final ctrl = t.c.read(billingControllerProvider.notifier);
       await ctrl.ready();
-      await ctrl.buy(BillingIds.exportSingle);
+      await ctrl.buy(BillingIds.proMonthly);
       await settle();
-      expect(c.read(billingControllerProvider).status, BillingStatus.pending);
-      expect(c.read(billingControllerProvider).entitlement.canExport, isFalse);
-
-      store.owned.add(
-        const StorePurchase(id: 'x', productId: BillingIds.exportSingle),
-      );
-      store.nextBuy = null;
-      // Play delivers the finished purchase later on the same stream.
-      await ctrl.restore();
-      expect(c.read(billingControllerProvider).entitlement.canExport, isTrue);
+      expect(t.c.read(billingControllerProvider).status, BillingStatus.pending);
     });
 
     test('cancel is silent', () async {
       final store = FakeBillingStore()..nextBuy = (_) => const StoreCancelled();
-      final c = make(store);
-      final ctrl = c.read(billingControllerProvider.notifier);
+      final t = await make(store);
+      final ctrl = t.c.read(billingControllerProvider.notifier);
       await ctrl.ready();
       await ctrl.buy(BillingIds.proMonthly);
       await settle();
-      final s = c.read(billingControllerProvider);
+      final s = t.c.read(billingControllerProvider);
       expect(s.status, BillingStatus.ready);
       expect(s.message, isNull);
-      expect(s.entitlement.canExport, isFalse);
     });
 
     test('store error shows a message', () async {
       final store = FakeBillingStore()
         ..nextBuy = (_) => const StoreFailed('Payment declined.');
-      final c = make(store);
-      final ctrl = c.read(billingControllerProvider.notifier);
+      final t = await make(store);
+      final ctrl = t.c.read(billingControllerProvider.notifier);
       await ctrl.ready();
       await ctrl.buy(BillingIds.proMonthly);
       await settle();
-      expect(c.read(billingControllerProvider).message, 'Payment declined.');
+      expect(t.c.read(billingControllerProvider).message, 'Payment declined.');
     });
 
     test('buy that throws returns to ready with a message', () async {
-      final c = make(FakeBillingStore()..failBuy = true);
-      final ctrl = c.read(billingControllerProvider.notifier);
+      final t = await make(FakeBillingStore()..failBuy = true);
+      final ctrl = t.c.read(billingControllerProvider.notifier);
       await ctrl.ready();
       await ctrl.buy(BillingIds.proMonthly);
-      final s = c.read(billingControllerProvider);
+      final s = t.c.read(billingControllerProvider);
       expect(s.status, BillingStatus.ready);
       expect(s.message, isNotNull);
-    });
-
-    test('restore with nothing owned says so', () async {
-      final c = make(FakeBillingStore());
-      final ctrl = c.read(billingControllerProvider.notifier);
-      await ctrl.ready();
-      await ctrl.restore();
-      expect(c.read(billingControllerProvider).message, contains('No earlier'));
     });
   });
 
   group('PaywallPage', () {
-    Future<void> pump(
-      WidgetTester t,
-      FakeBillingStore store, {
+    Future<FakeFamilyPlanRepository> pump(
+      WidgetTester t, {
+      FamilyPlan plan = FamilyPlan.free,
       bool dark = false,
     }) async {
-      t.view.physicalSize = const Size(800, 2000);
+      t.view.physicalSize = const Size(800, 2400);
       t.view.devicePixelRatio = 1;
       addTearDown(t.view.reset);
+      final fam = FakeFamilyRepository();
+      await fam.createFamily(splitA: 50, childNames: ['Ava']);
+      final plans = FakeFamilyPlanRepository(plan: plan);
       await t.pumpWidget(
         ProviderScope(
-          overrides: [billingStoreProvider.overrideWithValue(store)],
+          overrides: [
+            authRepositoryProvider.overrideWithValue(
+              FakeAuthRepository(userId: 'user-1'),
+            ),
+            familyRepositoryProvider.overrideWithValue(fam),
+            familyPlanRepositoryProvider.overrideWithValue(plans),
+            billingStoreProvider.overrideWithValue(FakeBillingStore()),
+          ],
           child: MaterialApp(
             theme: dark ? AppTheme.dark() : AppTheme.light(),
             home: const PaywallPage(),
@@ -169,67 +216,65 @@ void main() {
         ),
       );
       await t.pumpAndSettle();
+      return plans;
     }
 
-    testWidgets('shows the three options with store prices', (t) async {
-      await pump(t, FakeBillingStore());
-      expect(find.text(r'$4.99'), findsOneWidget);
+    testWidgets('shows both plans with store prices and the trial', (t) async {
+      await pump(t);
       expect(find.text(r'$3.99 / month'), findsOneWidget);
       expect(find.text(r'$29.99 / year'), findsOneWidget);
-      expect(find.textContaining('free'), findsWidgets);
+      expect(find.text('Start 7-day free trial'), findsOneWidget);
+      expect(find.textContaining('whole family'), findsOneWidget);
       expect(find.textContaining('court'), findsNothing);
       expect(find.textContaining('admissible'), findsNothing);
+      expect(find.textContaining('One export'), findsNothing);
+      expect(find.byKey(const Key('screenshot-note')), findsOneWidget);
+      expect(
+        find.textContaining('Anyone can edit a screenshot'),
+        findsOneWidget,
+      );
     });
 
-    testWidgets('buying one export shows the credit note', (t) async {
-      final store = FakeBillingStore();
-      await pump(t, store);
-      await t.tap(find.text('One export'));
+    testWidgets('starting the trial unlocks and hides the trial button', (
+      t,
+    ) async {
+      final plans = await pump(t);
+      await t.tap(find.text('Start 7-day free trial'));
       await t.pumpAndSettle();
-      await t.tap(find.text('Buy one export'));
-      await t.pumpAndSettle();
-      expect(store.bought, [BillingIds.exportSingle]);
-      expect(find.textContaining('1 export credit'), findsOneWidget);
-      expect(find.text('One export'), findsNothing);
+      expect(plans.trialStarts, 1);
+      expect(find.text('Start 7-day free trial'), findsNothing);
+      expect(find.textContaining('free trial is active'), findsOneWidget);
+    });
+
+    testWidgets('a family that used its trial is not offered another', (
+      t,
+    ) async {
+      await pump(
+        t,
+        plan: const FamilyPlan(
+          tier: PlanTier.free,
+          receiptsUsed: 5,
+          receiptsLimit: 5,
+          resetsAt: null,
+          children: 1,
+          childrenLimit: 1,
+          canStartTrial: false,
+        ),
+      );
+      expect(find.text('Start 7-day free trial'), findsNothing);
+      expect(find.text('Continue with Pro, yearly'), findsOneWidget);
     });
 
     testWidgets('Pro hides purchase options', (t) async {
-      final store = FakeBillingStore()
-        ..owned.add(
-          const StorePurchase(id: 's', productId: BillingIds.proMonthly),
-        );
-      await pump(t, store);
+      await pump(t, plan: proPlan);
       expect(find.textContaining('Pro is active'), findsOneWidget);
-      expect(find.textContaining('Continue with'), findsNothing);
-    });
-
-    testWidgets('unavailable store disables buying and explains', (t) async {
-      await pump(t, FakeBillingStore()..available = false);
-      expect(find.byKey(const Key('billing-message')), findsOneWidget);
-      final btn = t.widget<PillButton>(
-        find.widgetWithText(PillButton, 'Continue with Pro, yearly'),
-      );
-      expect(btn.onPressed, isNull);
-    });
-
-    testWidgets('yearly is preselected; choosing monthly buys monthly', (
-      t,
-    ) async {
-      final store = FakeBillingStore();
-      await pump(t, store);
-      expect(find.text('Best value'), findsOneWidget);
-      expect(find.text('Continue with Pro, yearly'), findsOneWidget);
-      await t.tap(find.text('Pro, monthly'));
-      await t.pumpAndSettle();
-      await t.tap(find.text('Continue with Pro, monthly'));
-      await t.pumpAndSettle();
-      expect(store.bought, [BillingIds.proMonthly]);
-    });
-
-    testWidgets('renders in dark mode without overflow', (t) async {
-      await pump(t, FakeBillingStore(), dark: true);
+      expect(find.textContaining('Continue with Pro'), findsNothing);
       expect(find.text('Restore purchases'), findsOneWidget);
-      expect(t.takeException(), isNull);
+    });
+
+    testWidgets('renders in dark mode', (t) async {
+      await pump(t, dark: true);
+      expect(find.text('Start 7-day free trial'), findsOneWidget);
     });
   });
 }

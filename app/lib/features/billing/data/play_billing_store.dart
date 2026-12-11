@@ -1,16 +1,13 @@
 import 'dart:async';
 
 import 'package:in_app_purchase/in_app_purchase.dart';
-import 'package:in_app_purchase_android/billing_client_wrappers.dart';
-import 'package:in_app_purchase_android/in_app_purchase_android.dart';
 
 import 'billing_store.dart';
 
 /// Google Play implementation of [BillingStore] using `in_app_purchase`.
 ///
-/// Single exports are bought with `autoConsume: false`: the purchase stays
-/// unconsumed in Play until [consume] is called after a successful export, so
-/// an unused credit survives reinstalls and new phones (see the paywall plan).
+/// A purchase is acknowledged only after our server has verified it
+/// ([acknowledge]), so a purchase we could not verify is refunded by Play.
 ///
 /// Not exercised by automated tests (needs Play Console and a real device);
 /// everything above it is tested with a fake [BillingStore].
@@ -58,10 +55,9 @@ class PlayBillingStore implements BillingStore {
       _events.add(const StoreFailed('That option is not available right now.'));
       return;
     }
-    final param = PurchaseParam(productDetails: product);
-    final started = productId == BillingIds.exportSingle
-        ? await _iap.buyConsumable(purchaseParam: param, autoConsume: false)
-        : await _iap.buyNonConsumable(purchaseParam: param);
+    final started = await _iap.buyNonConsumable(
+      purchaseParam: PurchaseParam(productDetails: product),
+    );
     if (!started) {
       _events.add(const StoreFailed('Could not start the purchase.'));
     }
@@ -83,16 +79,11 @@ class PlayBillingStore implements BillingStore {
   }
 
   @override
-  Future<void> consume(StorePurchase purchase) async {
+  Future<void> acknowledge(StorePurchase purchase) async {
     final details = _owned[purchase.id];
-    if (details == null) return;
-    final addition = _iap
-        .getPlatformAddition<InAppPurchaseAndroidPlatformAddition>();
-    final result = await addition.consumePurchase(details);
-    if (result.responseCode != BillingResponse.ok) {
-      throw Exception('consume failed: ${result.responseCode}');
+    if (details != null && details.pendingCompletePurchase) {
+      await _iap.completePurchase(details);
     }
-    _owned.remove(purchase.id);
   }
 
   void _onError(Object error) {
@@ -109,7 +100,6 @@ class PlayBillingStore implements BillingStore {
         if (d.status == PurchaseStatus.purchased ||
             d.status == PurchaseStatus.restored) {
           _owned[_idOf(d)] = d;
-          if (d.pendingCompletePurchase) await _iap.completePurchase(d);
         }
       }
       if (!restoring.isCompleted) {
@@ -131,7 +121,6 @@ class PlayBillingStore implements BillingStore {
         case PurchaseStatus.purchased:
         case PurchaseStatus.restored:
           _owned[_idOf(d)] = d;
-          if (d.pendingCompletePurchase) await _iap.completePurchase(d);
           _events.add(StorePurchased(_toPurchase(d)));
       }
     }

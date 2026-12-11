@@ -49,14 +49,15 @@ const guideSections = [
   _Section(
     Icons.person_add_alt_1_outlined,
     'Invite the other parent',
-    'Share an invite link from Home. It is free for them, and you can use '
+    'Share an invite link from Home. Joining is free, and you can use '
         'Fairtrail on your own until they join.',
   ),
   _Section(
     Icons.picture_as_pdf_outlined,
-    'Export a PDF',
-    'Export a PDF copy of your record whenever you need one. Logging stays '
-        'free; the PDF is the only paid part.',
+    'Export a signed record',
+    'Fairtrail Pro adds a signed PDF of your record that anyone can check '
+        'for tampering. Your history and balance stay free, and Pro covers '
+        'both parents.',
   ),
   _Section(
     Icons.shield_outlined,

@@ -40,7 +40,7 @@ class _JoinedWelcomeHostState extends ConsumerState<JoinedWelcomeHost> {
             : "You've joined $names's family",
         lines: const [
           'You can approve, dispute or mark expenses as paid.',
-          'Fairtrail is free for you.',
+          'You never have to pay. Your family shares one plan.',
           'Nothing is ever edited silently. Every change stays in the '
               'history.',
         ],

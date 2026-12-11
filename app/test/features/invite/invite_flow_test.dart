@@ -179,7 +179,10 @@ void main() {
         find.text('You can approve, dispute or mark expenses as paid.'),
         findsOneWidget,
       );
-      expect(find.text('Fairtrail is free for you.'), findsOneWidget);
+      expect(
+        find.text('You never have to pay. Your family shares one plan.'),
+        findsOneWidget,
+      );
       expect(
         find.textContaining('Nothing is ever edited silently'),
         findsOneWidget,

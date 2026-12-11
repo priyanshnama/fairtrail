@@ -3,7 +3,7 @@
 Derived from [BRIEF.md](BRIEF.md). Priorities: **V1** = build first, **Later** = after V1 validates, **Cut** = deliberately excluded from V1.
 
 Guiding rules from the brief:
-- Logging is free forever; the invited parent never pays. Money comes from exporting the record.
+- Reading history and approve/dispute/mark-paid are always free and the invited parent is never required to pay. Money comes from Pro (per family): the signed record, no monthly receipt limit, and extras.
 - The app must work even if the other parent never joins.
 - Expenses are never edited or deleted. Every change is a new entry.
 
@@ -41,16 +41,16 @@ Guiding rules from the brief:
 - [ ] One PDF containing all expenses, receipts, and the full timestamped history
 - [ ] Disclaimer wording: no "court-approved" or "admissible" claims until the lawyer confirms
 
-### 7. Paywall
-- [ ] Logging, receipts, balance, approve and dispute are free
-- [ ] PDF export is gated:
-  - Single export, $4.99 one-time
-  - Pro, $3.99/month or $29.99/year (unlimited exports, full history search)
-- [ ] Play Billing integration
+### 7. Plans and the signed record
+- [x] Free family: 1 child, 5 receipt photos per UTC calendar month, counted across both parents; at the limit new expenses are blocked for both (approve, dispute and mark-paid never are). History and balance always free.
+- [x] Pro per family, either parent can buy: $3.99/month or $29.99/year; removes the limit, more than one child, signed record, search, new recurring reminders, custom categories. One 7-day trial per family.
+- [x] Plan and limits live on the server (`family_plan`, DB triggers); purchases are verified with Google Play by the `verify-purchase` function and re-checked daily by `refresh-entitlements`.
+- [x] Signed record: the PDF carries a certificate (Fairtrail's Ed25519 signature over the ledger fingerprint), a QR code to the public verify page `/verify`, and a verification appendix anyone can paste into that page to recompute the chain. Certificates stay valid after Pro ends.
+- [ ] Owner setup and a real Play purchase / signed export test (see `docs/release.md`)
 
 ## Later
 
-- [x] Full history search (text, child, category, status, date, payer; matches corrected values; free for now, one switch in `search_access.dart` makes it Pro)
+- [x] Full history search (text, child, category, status, date, payer; matches corrected values; Pro or trial, one switch in `search_access.dart`)
 - [x] Notifications (new expense, approval, dispute, paid): built; needs owner setup and approval of FCM as transport, see `docs/plans/2026-12-10-notifications.md`
 - [ ] Multiple currencies
 - [x] Custom categories (inline in expense payloads, no migration; see docs/plans/2026-12-10-dark-mode-and-custom-categories.md)
@@ -74,6 +74,5 @@ In-app payments, messaging, calendar, and everything under "Later" above. (First
 
 ## Open questions affecting scope
 
-- Do both parents pay, or only the one who sets up the family? (Brief currently says the invited parent never pays.)
 - Target region first: US, UK, Canada, or Australia (affects currency and privacy rules).
 - Which receipt and history details a court or mediator finds credible (lawyer meeting).

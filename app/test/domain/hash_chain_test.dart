@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:fairtrail/domain/events/event_type.dart';
 import 'package:fairtrail/domain/events/hash_chain.dart';
 import 'package:fairtrail/domain/events/ledger_event.dart';
@@ -50,6 +53,32 @@ LedgerEvent _copy(
 );
 
 void main() {
+  test('hash recipe matches the shared vector used by the verify page', () {
+    // landing/verify/recompute.js is the third copy of the recipe; this file
+    // pins all three. Each input line is the exact text that is hashed.
+    final vector = jsonDecode(
+      File('../landing/verify/vector.json').readAsStringSync(),
+    ) as Map<String, dynamic>;
+    final events = (vector['events'] as List).cast<Map<String, dynamic>>();
+    final built = [_created(), _approved()];
+    for (var i = 0; i < events.length; i++) {
+      final e = built[i];
+      final input = [
+        e.prevHash,
+        e.seq,
+        e.id,
+        e.familyId,
+        e.type.wire,
+        e.actorId,
+        e.refEventId ?? '',
+        e.createdAt.toUtc().microsecondsSinceEpoch,
+        e.payload,
+      ].join('|');
+      expect(input, events[i]['input']);
+      expect(computeEventHash(e), events[i]['hash']);
+    }
+  });
+
   group('computeEventHash', () {
     test('matches the hashes Postgres produced', () {
       expect(computeEventHash(_created()), _created().hash);

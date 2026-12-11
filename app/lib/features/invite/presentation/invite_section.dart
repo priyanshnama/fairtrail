@@ -65,8 +65,8 @@ class _InviteSectionState extends ConsumerState<InviteSection> {
                   'in with Google, and you will both see the same list.'
             : open == null
             ? 'You can log expenses on your own. Invite them so they can '
-                  'approve, dispute or mark expenses as paid. It is free for '
-                  'them.'
+                  'approve, dispute or mark expenses as paid. Joining is '
+                  'free.'
             : 'An invite is waiting. Send it again, or share it with someone '
                   'else.',
         actionLabel: open == null ? 'Create invite link' : 'Share invite again',

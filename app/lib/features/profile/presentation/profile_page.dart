@@ -6,7 +6,9 @@ import '../../../core/design_system/molecules/section_header.dart';
 import '../../../core/design_system/tokens/app_tokens.dart';
 import '../../../core/design_system/tokens/app_typography.dart';
 import '../../../core/routing/app_router.dart';
+import '../../../domain/models/family_plan.dart';
 import '../../auth/application/auth_providers.dart';
+import '../../billing/application/plan_providers.dart';
 import '../../family/application/family_providers.dart';
 import '../../legal/application/legal_links.dart';
 import '../../notifications/application/notifications_controller.dart';
@@ -22,6 +24,7 @@ class ProfilePage extends ConsumerWidget {
     final family = ref.watch(familyProvider).value;
     final names = family?.children.map((c) => c.name).join(' & ') ?? '';
     final push = ref.watch(notificationsControllerProvider);
+    final plan = ref.watch(familyPlanProvider).value;
 
     return Scaffold(
       backgroundColor: p.ground,
@@ -85,6 +88,25 @@ class ProfilePage extends ConsumerWidget {
                 ),
                 Divider(height: 1, color: p.hairlineSoft),
                 _Row(
+                  icon: Icons.workspace_premium_outlined,
+                  title: 'Fairtrail Pro',
+                  trailing: switch (plan?.tier) {
+                    PlanTier.pro => 'Active',
+                    PlanTier.trial => 'Trial',
+                    _ => 'Free plan',
+                  },
+                  onTap: () => context.push(AppRoutes.paywall),
+                ),
+                Divider(height: 1, color: p.hairlineSoft),
+                _Row(
+                  icon: Icons.child_care_outlined,
+                  title: 'Add a child',
+                  onTap: family == null
+                      ? null
+                      : () => _addChild(context, ref, family.id, plan),
+                ),
+                Divider(height: 1, color: p.hairlineSoft),
+                _Row(
                   icon: Icons.help_outline,
                   title: 'How Fairtrail works',
                   onTap: () => context.push(AppRoutes.guide),
@@ -122,6 +144,66 @@ class ProfilePage extends ConsumerWidget {
       ),
     );
   }
+}
+
+Future<void> _addChild(
+  BuildContext context,
+  WidgetRef ref,
+  String familyId,
+  FamilyPlan? plan,
+) async {
+  if (plan == null || plan.atChildLimit) {
+    context.push(AppRoutes.paywall);
+    return;
+  }
+  final name = await showDialog<String>(
+    context: context,
+    builder: (_) => const _AddChildDialog(),
+  );
+  if (name == null || name.isEmpty) return;
+  await ref
+      .read(familyRepositoryProvider)
+      .addChild(familyId: familyId, name: name);
+  ref.invalidate(familyProvider);
+  ref.invalidate(familyPlanProvider);
+}
+
+class _AddChildDialog extends StatefulWidget {
+  const _AddChildDialog();
+
+  @override
+  State<_AddChildDialog> createState() => _AddChildDialogState();
+}
+
+class _AddChildDialogState extends State<_AddChildDialog> {
+  final _name = TextEditingController();
+
+  @override
+  void dispose() {
+    _name.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: const Text('Add a child'),
+    content: TextField(
+      key: const Key('new-child-name'),
+      controller: _name,
+      autofocus: true,
+      decoration: const InputDecoration(labelText: "Child's name"),
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.of(context).pop(),
+        child: const Text('Cancel'),
+      ),
+      TextButton(
+        onPressed: () => Navigator.of(context).pop(_name.text.trim()),
+        child: const Text('Add'),
+      ),
+    ],
+  );
 }
 
 void _showLegal(BuildContext context, WidgetRef ref) {

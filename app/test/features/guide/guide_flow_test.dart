@@ -91,7 +91,7 @@ void main() {
         await t.tap(find.text('Next'));
         await t.pumpAndSettle();
       }
-      expect(find.text('Free to log'), findsOneWidget);
+      expect(find.text('Free to start'), findsOneWidget);
       expect(find.text('Skip').hitTestable(), findsNothing);
       await t.tap(find.text('Get started'));
       await t.pumpAndSettle();

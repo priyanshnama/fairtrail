@@ -60,12 +60,29 @@ Google sign-in on Android checks the signing certificate. The Android OAuth clie
 
 - [ ] `android/key.properties` exists, build log shows no debug-signing warning.
 - [ ] `versionCode` is higher than the last upload.
-- [ ] Release APK tested on a device: Google sign-in, create family, add expense with receipt photo, approve/dispute, notifications prompt, paywall (no "Test: export" button), restore purchases.
+- [ ] Release APK tested on a device: Google sign-in, create family, add expense with receipt photo, approve/dispute, notifications prompt, paywall, 7-day trial, signed export (open its link and check it on /verify), restore purchases.
 - [ ] Play App Signing SHA-1 added to the Android OAuth client; consent screen published.
-- [ ] Play Console products `export_single`, `pro_monthly`, `pro_yearly` created and active; licence tester account added.
+- [ ] Play Console products `pro_monthly` and `pro_yearly` created and active (`export_single` removed or left inactive); licence tester account added.
+- [ ] Freemium backend set up (section 6 below).
 - [ ] Privacy policy and terms published at https://fairtrail.ganax.app/privacy and /terms with the reviewed text (landing pages currently hold DRAFT text), and the URLs entered in the Play listing.
 - [ ] Account deletion page (https://fairtrail.ganax.app/delete-account) finalised; URL entered in the Data safety form.
 - [ ] Data safety form and content rating completed.
 - [ ] Launcher icon and splash replaced with final artwork (current ones are placeholders; regenerate with `dart run flutter_launcher_icons` and `dart run flutter_native_splash:create`).
 - [ ] No copy anywhere claims the record is court-approved or admissible.
 - [ ] `google-services.json` is added locally only if push is wanted, and is never committed.
+
+## 6. Freemium backend setup (owner only)
+
+These need secrets and consoles, so they are done by hand. Never commit any of them.
+
+1. **Signing key.** `deno run supabase/scripts/gen_record_key.ts k1`. Store the private JWK in a password manager (losing it means old certificates can no longer be re-checked against a key you hold; leaking it lets anyone forge records). Then:
+   `supabase secrets set RECORD_SIGNING_KEY='<private jwk json>' RECORD_KEY_ID=k1`
+   and add the printed public entry to `landing/keys/record-keys.json` and push (Cloudflare Pages deploys it). Never remove a key from that file.
+2. **Play service account.** In Google Cloud create a service account, grant it access in Play Console > Users and permissions (view financial data / manage orders), download its JSON key and run
+   `supabase secrets set PLAY_SERVICE_ACCOUNT='<json>' WEBHOOK_SECRET='<random>'`.
+3. **Deploy** the migrations (`20261211000008`, `20261211000009`) and functions: `supabase functions deploy verify-purchase refresh-entitlements issue-record` and `supabase functions deploy verify-record --no-verify-jwt`.
+4. **Daily re-check.** Schedule `refresh-entitlements` once a day (Supabase cron or any scheduler) with header `x-webhook-secret`. Renewals and cancellations can lag up to a day.
+5. **Existing families.** Families that already hold more than one child keep them; they just cannot add more on the free plan.
+6. **Real tests** (cannot be automated): buy Pro with a licence tester account and confirm the family unlocks; start a trial; export, scan the QR code, confirm the verify page says "Certificate is genuine", paste the appendix into its recompute box.
+
+The signature proves the ledger is unchanged since issue; it does not claim legal weight. Keep the wording "tamper-evident" and "independently verifiable".

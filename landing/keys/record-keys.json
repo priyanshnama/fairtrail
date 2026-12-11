@@ -1,0 +1,4 @@
+{
+  "note": "Public keys that Fairtrail signs record certificates with, by key id. Add the public key printed by supabase/scripts/gen_record_key.ts here before the first export. Keys are never removed, so old certificates keep verifying.",
+  "keys": {}
+}

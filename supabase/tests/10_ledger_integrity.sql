@@ -33,8 +33,8 @@ select public.t_assert((select count(*) from public.profiles) = 3, 'profiles cre
 set role authenticated;
 select set_config('request.jwt.claim.sub', :'u1', false);
 
-select public.create_family(60::smallint, array['Ava', 'Ben']) as fid \gset
-select public.t_assert((select count(*) from public.children where family_id = :'fid') = 2, 'children created');
+select public.create_family(60::smallint, array['Ava']) as fid \gset
+select public.t_assert((select count(*) from public.children where family_id = :'fid') = 1, 'children created');
 insert into public.invites (family_id, created_by) values (:'fid', :'u1');
 select token as tok from public.invites where family_id = :'fid' \gset
 

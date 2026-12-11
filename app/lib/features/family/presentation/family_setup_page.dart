@@ -87,14 +87,13 @@ class _FamilySetupPageState extends ConsumerState<FamilySetupPage> {
                       children: [
                         _Section(
                           title: 'Children',
+                          footer:
+                              'More children come with Fairtrail Pro. You '
+                              'can add them later from your profile.',
+                          footerKey: const Key('children-pro-note'),
                           child: ChildrenEditor(
                             controllers: _children,
-                            onAdd: () => setState(
-                              () => _children.add(TextEditingController()),
-                            ),
-                            onRemove: (i) => setState(() {
-                              _children.removeAt(i).dispose();
-                            }),
+                            onRemove: (_) {},
                           ),
                         ),
                         const SizedBox(height: AppSpacing.md),
@@ -151,11 +150,13 @@ class _Section extends StatelessWidget {
     required this.child,
     this.hint,
     this.footer,
+    this.footerKey = const Key('split-helper'),
   });
 
   final String title;
   final String? hint;
   final String? footer;
+  final Key footerKey;
   final Widget child;
 
   @override
@@ -182,7 +183,7 @@ class _Section extends StatelessWidget {
             const SizedBox(height: AppSpacing.sm),
             Text(
               footer!,
-              key: const Key('split-helper'),
+              key: footerKey,
               style: AppText.caption.copyWith(color: p.muted),
             ),
           ],

@@ -16,7 +16,12 @@ import '../../../domain/models/family.dart';
 import '../../../domain/services/money.dart';
 import '../../../domain/models/recurring_template.dart';
 import '../../../domain/services/recurring_schedule.dart';
+import '../../../core/design_system/organisms/plan_limit_panel.dart';
+import '../../../core/routing/app_router.dart';
 import '../../auth/application/auth_providers.dart';
+import '../../billing/application/billing_controller.dart';
+import '../../billing/application/plan_providers.dart';
+import '../../invite/application/invite_providers.dart';
 import '../../family/application/family_providers.dart';
 import '../application/expense_providers.dart';
 import '../data/receipt_image.dart';
@@ -208,16 +213,41 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
       }
       ref.invalidate(ledgerStateProvider);
       if (mounted) context.pop();
-    } catch (_) {
+    } catch (e) {
       if (mounted) {
-        setState(
-          () => _error = 'Could not save the expense. Please try again.',
-        );
+        if ('$e'.contains('plan_limit_receipts')) {
+          // The server is the authority: refresh the plan so the form is
+          // replaced by the limit panel, keeping what was typed in memory.
+          ref.invalidate(familyPlanProvider);
+          setState(() => _error = null);
+        } else {
+          setState(
+            () => _error = 'Could not save the expense. Please try again.',
+          );
+        }
       }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
   }
+
+  static const _months = [
+    'January',
+    'February',
+    'March',
+    'April',
+    'May',
+    'June',
+    'July',
+    'August',
+    'September',
+    'October',
+    'November',
+    'December',
+  ];
+
+  String _resetDate(DateTime? d) =>
+      d == null ? 'next month' : '1 ${_months[d.toUtc().month - 1]}';
 
   String? _validAmount(String? v) {
     if (v == null || v.trim().isEmpty) return 'Required';
@@ -230,6 +260,41 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
     final userId = ref.watch(authUserIdProvider).value;
     if (family == null || userId == null) {
       return const Scaffold(body: SizedBox.shrink());
+    }
+    final plan = ref.watch(familyPlanProvider).value;
+    if (plan != null && plan.atReceiptLimit && widget.correcting == null) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Add expense')),
+        body: SafeArea(
+          child: ListView(
+            padding: const EdgeInsets.all(AppSpacing.gutter),
+            children: [
+              PlanLimitPanel(
+                used: plan.receiptsUsed,
+                limit: plan.receiptsLimit,
+                resetsOn: _resetDate(plan.resetsAt),
+                onSeePro: () => context.push(AppRoutes.paywall),
+                onStartTrial: plan.canStartTrial
+                    ? () async {
+                        await ref
+                            .read(billingControllerProvider.notifier)
+                            .startTrial();
+                      }
+                    : null,
+                onAskOtherParent: family.members.length > 1
+                    ? () => ref
+                          .read(shareServiceProvider)
+                          .shareText(
+                            'We have used this month’s free receipts on '
+                            'Fairtrail. Could you start the free trial or '
+                            'unlock Pro? It covers us both.',
+                          )
+                    : null,
+              ),
+            ],
+          ),
+        ),
+      );
     }
     final childId = _childId ?? family.children.first.id;
     final share = _share ?? _defaultShare(family, userId);
@@ -292,7 +357,9 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
                           key: const Key('add-category'),
                           avatar: const Icon(Icons.add, size: 18),
                           label: const Text('New'),
-                          onPressed: _addCategory,
+                          onPressed: ref.read(hasPaidPlanProvider)
+                              ? _addCategory
+                              : () => context.push(AppRoutes.paywall),
                         ),
                       ],
                     ),

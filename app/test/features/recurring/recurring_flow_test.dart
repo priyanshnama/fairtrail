@@ -2,7 +2,11 @@ import 'dart:convert';
 
 import 'package:fairtrail/core/design_system/atoms/pill_button.dart';
 import 'package:fairtrail/core/routing/app_router.dart';
+import 'package:fairtrail/domain/models/family_plan.dart';
 import 'package:fairtrail/domain/models/recurring_template.dart';
+import 'package:fairtrail/features/billing/application/billing_controller.dart';
+import 'package:fairtrail/features/billing/application/plan_providers.dart';
+import 'package:fairtrail/features/billing/presentation/paywall_page.dart';
 import 'package:fairtrail/features/auth/application/auth_providers.dart';
 import 'package:fairtrail/features/expenses/application/expense_providers.dart';
 import 'package:fairtrail/features/family/application/family_providers.dart';
@@ -14,6 +18,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../support/fake_recurring.dart';
+import '../../support/fake_billing_store.dart';
 import '../../support/fakes.dart';
 
 late FakeLedgerRepository ledger;
@@ -21,7 +26,10 @@ late FakeRecurringRepository recurring;
 late FakeReminderScheduler scheduler;
 
 /// Today is fixed at 2026-12-10 (a Thursday).
-Future<void> _pump(WidgetTester tester) async {
+Future<void> _pump(
+  WidgetTester tester, {
+  FamilyPlan plan = FamilyPlan.free,
+}) async {
   tester.view.physicalSize = const Size(800, 2400);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
@@ -39,6 +47,10 @@ Future<void> _pump(WidgetTester tester) async {
         ledgerRepositoryProvider.overrideWithValue(ledger),
         receiptPickerProvider.overrideWithValue(FakeReceiptPicker()),
         recurringRepositoryProvider.overrideWithValue(recurring),
+        billingStoreProvider.overrideWithValue(FakeBillingStore()),
+        familyPlanRepositoryProvider.overrideWithValue(
+          FakeFamilyPlanRepository(plan: plan),
+        ),
         reminderSchedulerProvider.overrideWithValue(scheduler),
         todayProvider.overrideWithValue(DateTime.utc(2026, 12, 10)),
       ],
@@ -139,10 +151,22 @@ void main() {
     expect(find.text('Log this now'), findsNothing);
   });
 
-  testWidgets('creating a template stores one entry and asks permission', (
+  testWidgets('a free family tapping New recurring reaches the paywall', (
     tester,
   ) async {
     await _pump(tester);
+    await tester.tap(find.text('Recurring'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('New recurring'));
+    await tester.pumpAndSettle();
+    expect(find.byType(PaywallPage), findsOneWidget);
+    expect(recurring.entries, isEmpty);
+  });
+
+  testWidgets('creating a template stores one entry and asks permission', (
+    tester,
+  ) async {
+    await _pump(tester, plan: proPlan);
     await tester.tap(find.text('Recurring'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('New recurring'));

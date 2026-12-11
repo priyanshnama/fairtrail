@@ -9,12 +9,14 @@ class ChildrenEditor extends StatelessWidget {
   const ChildrenEditor({
     super.key,
     required this.controllers,
-    required this.onAdd,
+    this.onAdd,
     required this.onRemove,
   });
 
   final List<TextEditingController> controllers;
-  final VoidCallback onAdd;
+
+  /// Null hides the "Add another child" button.
+  final VoidCallback? onAdd;
   final ValueChanged<int> onRemove;
 
   @override
@@ -46,11 +48,12 @@ class ChildrenEditor extends StatelessWidget {
               ],
             ),
           ),
-        TextButton.icon(
-          onPressed: onAdd,
-          icon: const Icon(Icons.add),
-          label: const Text('Add another child'),
-        ),
+        if (onAdd != null)
+          TextButton.icon(
+            onPressed: onAdd,
+            icon: const Icon(Icons.add),
+            label: const Text('Add another child'),
+          ),
       ],
     );
   }

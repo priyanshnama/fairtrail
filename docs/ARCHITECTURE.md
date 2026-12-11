@@ -17,7 +17,8 @@ Decisions here are locked unless marked open. Scope comes from [BRIEF.md](BRIEF.
 | Connectivity | Online-only for V1 (no offline queue) |
 | Corrections | A correction is a new event and returns to pending approval |
 | PDF | Generated on-device with the `pdf` package for V1 |
-| Billing | Google Play Billing via `in_app_purchase` behind `BillingStore` (single export consumable plus Pro subscriptions). Entitlement is read from Play on the client; see `docs/plans/2026-12-10-paywall.md` |
+| Billing and plans | Google Play Billing via `in_app_purchase` behind `BillingStore` (Pro subscriptions only). The plan is a server fact: `verify-purchase` checks the token with Google Play, `family_entitlements` stores it, `family_plan` RPC tells the app, DB triggers enforce free limits. Supersedes the on-device entitlement in `docs/plans/2026-12-10-paywall.md`; see `docs/plans/2026-12-11-2307-feat-freemium-signed-record-plan.md` |
+| Signed record | `issue-record` Edge Function signs the ledger head with Ed25519 (secret `RECORD_SIGNING_KEY`), stored append-only in `record_certificates`; public `verify-record` and the static page `landing/verify` check it. PDF still built on-device |
 | Push notifications | FCM as delivery transport only (proposed, needs owner approval). Supabase trigger -> `notification_outbox` -> Edge Function -> FCM. Text never carries amounts. See `docs/plans/2026-12-10-notifications.md` |
 | Crash reporting | Later. Firebase Crashlytics may be added alongside Supabase, not as a database. |
 

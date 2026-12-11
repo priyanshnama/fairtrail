@@ -1,25 +1,23 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// Decides whether the user may export a PDF. Allows everything by default;
-/// the billing feature overrides it.
+import '../../billing/application/plan_providers.dart';
+
+/// Decides whether the family may export the signed record. Pro or an active
+/// trial; the server re-checks when it issues the certificate.
 abstract class ExportAccess {
-  /// True if an export may go ahead now (Pro, or an unused single-export credit).
   Future<bool> canExport();
-
-  /// Called after an export succeeded so a single-export credit can be used up.
-  Future<void> recordExport();
 }
 
-class AllowAllExportAccess implements ExportAccess {
-  const AllowAllExportAccess();
+class PlanExportAccess implements ExportAccess {
+  PlanExportAccess(this._ref);
+
+  final Ref _ref;
 
   @override
-  Future<bool> canExport() async => true;
-
-  @override
-  Future<void> recordExport() async {}
+  Future<bool> canExport() async {
+    _ref.invalidate(familyPlanProvider);
+    return (await _ref.read(familyPlanProvider.future)).isPaid;
+  }
 }
 
-final exportAccessProvider = Provider<ExportAccess>(
-  (ref) => const AllowAllExportAccess(),
-);
+final exportAccessProvider = Provider<ExportAccess>(PlanExportAccess.new);

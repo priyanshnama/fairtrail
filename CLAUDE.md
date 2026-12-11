@@ -17,7 +17,7 @@ Read before big changes: `docs/BRIEF.md` (idea), `docs/FEATURES.md` (scope), `do
 - **Server timestamps only.** Never trust client time for events.
 - **Supabase is locked** as the backend. Do not introduce Firebase as a database.
 - **Wording:** never claim "court-approved" or "admissible" in UI, PDF or copy until the lawyer confirms.
-- **Logging is always free;** the invited parent never pays. Only PDF export is paywalled.
+- **Free tier:** reading history and the balance, and approve / dispute / mark-paid, are always free, and the invited parent is never required to pay. A free family gets 5 receipt photos per UTC calendar month and one child; at the limit new expenses are blocked for both parents (hard block). Pro (Play subscription, $3.99/mo or $29.99/yr, bought by either parent, covers the family) or the once-per-family 7-day trial lifts it and unlocks the signed record, search, new recurring reminders and custom categories. Limits are enforced in database triggers; plan state is server-side (`family_plan` RPC). Never describe the signed record as court-approved or admissible: it is tamper-evident and independently verifiable. Details in `docs/plans/2026-12-11-2307-feat-freemium-signed-record-plan.md`.
 - The app must work solo (other parent never joins).
 - V1 is online-only. Don't build offline sync. Respect the "Cut from V1" list in `docs/FEATURES.md`.
 
@@ -45,7 +45,9 @@ Database migrations + ledger integrity tests (throwaway local Postgres, no Docke
 supabase/tests/run_local.sh
 ```
 
-The hash recipe lives in two places that must stay identical: `supabase/migrations/*_events_ledger.sql` and `app/lib/domain/events/hash_chain.dart`. Change both together and update the test vectors.
+The hash recipe lives in three places that must stay identical: `supabase/migrations/*_events_ledger.sql`, `app/lib/domain/events/hash_chain.dart` and `landing/verify/recompute.js` (the public verify page). Change all three together and update `landing/verify/vector.json`, which the Dart and Node tests both read.
+
+Edge Function tests: `deno test supabase/functions`. Verify-page recompute tests: `node --test landing/verify/recompute.test.mjs`.
 
 Landing preview: `cd landing && npx wrangler pages dev . --kv FAIRTRAIL`
 

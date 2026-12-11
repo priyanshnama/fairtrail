@@ -77,15 +77,14 @@ The couples version would drop the court-focused features and add recurring rent
 
 ## Revenue model
 
-Logging is free for everyone, always, and the invited parent never pays. Money comes from exporting the record.
+Reading history and the balance, and approving or disputing, are always free, and the invited parent is never required to pay. People will not subscribe just for a PDF (a screenshot is free), so the paid product is a **signed record**: the PDF carries a cryptographic signature over the ledger's fingerprint and a public page anyone can use to check it, which a screenshot cannot offer. Pro belongs to the family and either parent can buy it.
 
 | Plan | Price | What you get |
 | --- | --- | --- |
-| Free | $0 | Unlimited logging, receipts, balance, approve and dispute |
-| Single export | $4.99 one-time | One full PDF record for a lawyer or mediator |
-| Pro | $3.99/month or $29.99/year | Unlimited exports and full history search |
+| Free | $0 | One child, 5 receipt photos a month (both parents together), full history, balance, approve and dispute |
+| Pro | $3.99/month or $29.99/year | Unlimited receipts, signed record, search, new recurring reminders, custom categories, more children |
 
-Google takes 15% on subscriptions. ₹5,000 a month (about $60) needs roughly 18 monthly Pro subscribers, about 28 yearly ones, or around 14 single exports a month; exchange rates and taxes will shift this slightly.
+Each family gets one 7-day Pro trial. There is no single-export purchase. Google takes 15% on subscriptions. ₹5,000 a month (about $60) needs roughly 18 monthly Pro subscribers or about 28 yearly ones; exchange rates and taxes will shift this slightly.
 
 Possible later stream: a paid view for lawyers and mediators to see a client's record.
 

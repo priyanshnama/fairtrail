@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Verify a Fairtrail record</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%230f4c4a'/><path d='M8 21l5-6 4 3 7-9' fill='none' stroke='%23f2b84b' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/></svg>">
+<link rel="stylesheet" href="/style.css">
+<style>
+  .verify{max-width:680px;margin:0 auto;padding:48px 20px}
+  .card{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:20px;margin:16px 0}
+  .ok{color:var(--ok)} .bad{color:#b3261e} .warn{color:var(--wait)}
+  dl{display:grid;grid-template-columns:max-content 1fr;gap:6px 16px;margin:0}
+  dt{color:var(--muted)} dd{margin:0;word-break:break-all}
+  code,textarea{font:.85rem/1.4 ui-monospace,SFMono-Regular,Menlo,monospace}
+  textarea{width:100%;min-height:140px;padding:10px;border:1px solid var(--line);border-radius:var(--radius)}
+  .note{color:var(--muted);font-size:.92rem}
+</style>
+</head>
+<body>
+<main class="verify">
+  <p class="brand" style="margin-bottom:24px">
+    <svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#0f4c4a"/><path d="M8 21l5-6 4 3 7-9" fill="none" stroke="#f2b84b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    Fairtrail
+  </p>
+  <h1 style="font-size:2rem">Verify a record</h1>
+  <p class="note">Checks that a Fairtrail record PDF carries a genuine certificate and that the expense history it lists has not been altered since. It does not show names or amounts, and it does not say what the record means legally.</p>
+
+  <div id="out" class="card" aria-live="polite">Checking…</div>
+
+  <div id="recompute" class="card" hidden>
+    <h2 style="font-size:1.2rem;margin-top:0">Check the listing in the PDF</h2>
+    <p class="note">Paste the lines from the verification appendix at the end of the PDF (one per event). Your browser recomputes the chain and compares it to the certificate. Nothing is sent anywhere.</p>
+    <textarea id="lines" spellcheck="false" aria-label="Verification appendix lines"></textarea>
+    <p><button class="btn btn-small" id="run" type="button">Recompute</button></p>
+    <div id="result" aria-live="polite"></div>
+  </div>
+
+  <p class="fine">Fairtrail is a record-keeping tool. It is not a law firm and does not provide legal advice. · <a class="link" href="/">Back to Fairtrail</a></p>
+</main>
+<script type="module">
+import { recomputeChain } from './recompute.js';
+
+// Public lookup endpoint (Supabase Edge Function, no login needed).
+const API = 'https://fqhqalyylxusoekuiyai.supabase.co/functions/v1/verify-record';
+const out = document.getElementById('out');
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const fromB64u = (s) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - (s.length % 4)) % 4)), (c) => c.charCodeAt(0));
+const when = (micros) => new Date(Number(micros) / 1000).toUTCString();
+
+function show(cls, title, body) {
+  out.innerHTML = `<h2 class="${cls}" style="margin-top:0;font-size:1.3rem">${title}</h2>${body}`;
+}
+
+async function signatureValid(cert) {
+  const keys = (await (await fetch('/keys/record-keys.json', { cache: 'no-cache' })).json()).keys || {};
+  const jwk = keys[cert.key_id];
+  if (!jwk) return { ok: false, why: 'unknown signing key' };
+  try {
+    const key = await crypto.subtle.importKey('jwk', jwk, { name: 'Ed25519' }, false, ['verify']);
+    const ok = await crypto.subtle.verify({ name: 'Ed25519' }, key, fromB64u(cert.signature), new TextEncoder().encode(cert.signed_string));
+    return { ok, why: ok ? '' : 'signature does not match' };
+  } catch {
+    return { ok: false, why: 'this browser cannot check Ed25519 signatures' };
+  }
+}
+
+(async () => {
+  const id = new URLSearchParams(location.search).get('c');
+  const fragment = location.hash.slice(1);
+  if (!id) return show('bad', 'No certificate given', '<p>Open this page from the link or QR code printed on the record.</p>');
+
+  let res;
+  try { res = await fetch(`${API}?id=${encodeURIComponent(id)}`); } catch { return show('warn', 'Could not reach the server', '<p>Try again in a moment.</p>'); }
+  if (res.status === 404) return show('bad', 'Certificate not found', '<p>No certificate with that id exists. The link may be mistyped or the record may not be genuine.</p>');
+  if (!res.ok) return show('warn', 'Could not check right now', '<p>Try again in a moment.</p>');
+  const cert = await res.json();
+
+  const sig = await signatureValid(cert);
+  if (!sig.ok) return show('bad', 'Signature check failed', `<p>${esc(sig.why)}. Do not rely on this record.</p>`);
+
+  const mismatch = fragment && fragment !== cert.head_hash;
+  const newer = cert.events_added_since > 0
+    ? `<p class="warn">${esc(cert.events_added_since)} event(s) were added to the ledger after this record was issued. The record is still genuine for the history it covers; newer entries are not in it.</p>` : '';
+  show(mismatch ? 'warn' : 'ok', mismatch ? 'Certificate is genuine, but does not match this link' : 'Certificate is genuine',
+    `<dl>
+      <dt>Certificate</dt><dd>${esc(cert.id)}</dd>
+      <dt>Events covered</dt><dd>${esc(cert.event_count)}</dd>
+      <dt>Period</dt><dd>${esc(when(cert.period_start_micros))} to ${esc(when(cert.period_end_micros))}</dd>
+      <dt>Issued</dt><dd>${esc(when(cert.issued_at_micros))}</dd>
+      <dt>Fingerprint</dt><dd><code>${esc(cert.head_hash)}</code></dd>
+    </dl>
+    ${mismatch ? '<p class="warn">The fingerprint in the link differs from the certificate. Compare the fingerprint printed on the record with the one above.</p>' : ''}
+    ${newer}
+    <p class="note">Fairtrail signed this fingerprint of the ledger. If the fingerprint printed on your PDF matches and the appendix recomputes to it, the listed history is unchanged since it was issued.</p>`);
+
+  const box = document.getElementById('recompute');
+  box.hidden = false;
+  document.getElementById('run').addEventListener('click', async () => {
+    const r = await recomputeChain(document.getElementById('lines').value.split('\n'));
+    const el = document.getElementById('result');
+    if (!r.ok) { el.innerHTML = `<p class="bad">Does not check out: line ${esc(r.brokenAtLine)}, ${esc(r.reason)}.</p>`; return; }
+    const same = r.headHash === cert.head_hash && r.count === Number(cert.event_count);
+    el.innerHTML = same
+      ? `<p class="ok">Matches the certificate: ${esc(r.count)} events recompute to the signed fingerprint.</p>`
+      : `<p class="bad">The pasted lines form a valid chain but do not match the certificate (${esc(r.count)} events, fingerprint ${esc(r.headHash)}).</p>`;
+  });
+})();
+</script>
+</body>
+</html>
