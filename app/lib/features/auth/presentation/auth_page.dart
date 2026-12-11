@@ -6,8 +6,35 @@ import '../../../core/design_system/molecules/inline_error.dart';
 import '../../../core/design_system/molecules/onboarding_hero.dart';
 import '../../../core/design_system/tokens/app_tokens.dart';
 import '../../../core/design_system/tokens/app_typography.dart';
+import '../../legal/application/legal_links.dart';
 import '../application/auth_providers.dart';
 import '../data/auth_repository.dart';
+
+class _LegalLink extends ConsumerWidget {
+  const _LegalLink({required this.label, required this.url});
+
+  final String label;
+  final Uri url;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final p = context.palette;
+    return TextButton(
+      style: TextButton.styleFrom(
+        minimumSize: const Size(48, 48),
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
+      ),
+      onPressed: () => ref.read(urlOpenerProvider)(url),
+      child: Text(
+        label,
+        style: AppText.caption.copyWith(
+          color: p.brandSecondary,
+          decoration: TextDecoration.underline,
+        ),
+      ),
+    );
+  }
+}
 
 /// Sign in with Google. A successful sign-in changes the auth state and the
 /// router moves the user on, so this page never navigates itself.
@@ -71,6 +98,18 @@ class _AuthPageState extends ConsumerState<AuthPage> {
                         'you in, and we never post anything.',
                         textAlign: TextAlign.center,
                         style: AppText.caption.copyWith(color: p.muted),
+                      ),
+                      const SizedBox(height: AppSpacing.xs),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          _LegalLink(label: 'Privacy', url: LegalLinks.privacy),
+                          Text(
+                            ' · ',
+                            style: AppText.caption.copyWith(color: p.muted),
+                          ),
+                          _LegalLink(label: 'Terms', url: LegalLinks.terms),
+                        ],
                       ),
                     ],
                   ),

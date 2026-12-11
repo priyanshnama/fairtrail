@@ -8,6 +8,7 @@ import '../../../core/design_system/tokens/app_typography.dart';
 import '../../../core/routing/app_router.dart';
 import '../../auth/application/auth_providers.dart';
 import '../../family/application/family_providers.dart';
+import '../../legal/application/legal_links.dart';
 import '../../notifications/application/notifications_controller.dart';
 
 /// Profile: who the family is, the settings, and Sign out as the last row.
@@ -82,6 +83,12 @@ class ProfilePage extends ConsumerWidget {
                   title: 'Recurring expenses',
                   onTap: () => context.push(AppRoutes.recurring),
                 ),
+                Divider(height: 1, color: p.hairlineSoft),
+                _Row(
+                  icon: Icons.privacy_tip_outlined,
+                  title: 'Privacy and terms',
+                  onTap: () => _showLegal(context, ref),
+                ),
               ],
             ),
           ),
@@ -103,6 +110,34 @@ class ProfilePage extends ConsumerWidget {
       ),
     );
   }
+}
+
+void _showLegal(BuildContext context, WidgetRef ref) {
+  final open = ref.read(urlOpenerProvider);
+  showModalBottomSheet<void>(
+    context: context,
+    builder: (sheet) => SafeArea(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ListTile(
+            title: const Text('Privacy policy'),
+            onTap: () {
+              Navigator.of(sheet).pop();
+              open(LegalLinks.privacy);
+            },
+          ),
+          ListTile(
+            title: const Text('Terms of use'),
+            onTap: () {
+              Navigator.of(sheet).pop();
+              open(LegalLinks.terms);
+            },
+          ),
+        ],
+      ),
+    ),
+  );
 }
 
 class _Card extends StatelessWidget {

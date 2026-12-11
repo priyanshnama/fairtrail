@@ -10,6 +10,10 @@ import '../application/billing_controller.dart';
 import '../application/play_billing_export_access.dart';
 import '../data/billing_store.dart';
 
+/// Whether developer-only controls (such as the test export unlock) are shown.
+/// Defaults to [kDebugMode]; tests override it to prove release builds hide them.
+final debugToolsEnabledProvider = Provider<bool>((ref) => kDebugMode);
+
 /// Explains the PDF export options. Logging stays free; only export is paid.
 class PaywallPage extends ConsumerStatefulWidget {
   const PaywallPage({super.key});
@@ -168,7 +172,7 @@ class _PaywallPageState extends ConsumerState<PaywallPage> {
                     'not legal advice.',
                     style: AppText.caption.copyWith(color: p.muted),
                   ),
-                  if (kDebugMode) ...[
+                  if (ref.watch(debugToolsEnabledProvider)) ...[
                     const SizedBox(height: AppSpacing.lg),
                     PillButton(
                       key: const Key('test-unlock-export'),
