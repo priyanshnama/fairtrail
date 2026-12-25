@@ -14,7 +14,8 @@ import '../../legal/application/legal_links.dart';
 import '../../notifications/application/notifications_controller.dart';
 import '../../notifications/presentation/notifications_prompt.dart';
 
-/// Profile: who the family is, the settings, and Sign out as the last row.
+/// Profile: who the family is, the settings, then Delete account and Sign out
+/// as the last rows.
 class ProfilePage extends ConsumerWidget {
   const ProfilePage({super.key});
 
@@ -24,6 +25,7 @@ class ProfilePage extends ConsumerWidget {
     final family = ref.watch(familyProvider).value;
     final names = family?.children.map((c) => c.name).join(' & ') ?? '';
     final push = ref.watch(notificationsControllerProvider);
+    // Null until the plan is known: still loading, or the lookup failed.
     final plan = ref.watch(familyPlanProvider).value;
 
     return Scaffold(
@@ -90,10 +92,12 @@ class ProfilePage extends ConsumerWidget {
                 _Row(
                   icon: Icons.workspace_premium_outlined,
                   title: 'Fairtrail Pro',
+                  // Say nothing rather than "Free plan" for an unknown plan.
                   trailing: switch (plan?.tier) {
                     PlanTier.pro => 'Active',
                     PlanTier.trial => 'Trial',
-                    _ => 'Free plan',
+                    PlanTier.free => 'Free plan',
+                    null => null,
                   },
                   onTap: () => context.push(AppRoutes.paywall),
                 ),
@@ -128,16 +132,27 @@ class ProfilePage extends ConsumerWidget {
           ),
           const SizedBox(height: AppSpacing.lg),
           _Card(
-            child: _Row(
-              icon: Icons.logout,
-              title: 'Sign out',
-              color: p.danger,
-              onTap: () async {
-                await ref
-                    .read(notificationsControllerProvider.notifier)
-                    .unregisterThisDevice();
-                await ref.read(authRepositoryProvider).signOut();
-              },
+            child: Column(
+              children: [
+                _Row(
+                  icon: Icons.delete_outline,
+                  title: 'Delete account',
+                  color: p.danger,
+                  onTap: () => context.push(AppRoutes.deleteAccount),
+                ),
+                Divider(height: 1, color: p.hairlineSoft),
+                _Row(
+                  icon: Icons.logout,
+                  title: 'Sign out',
+                  color: p.danger,
+                  onTap: () async {
+                    await ref
+                        .read(notificationsControllerProvider.notifier)
+                        .unregisterThisDevice();
+                    await ref.read(authRepositoryProvider).signOut();
+                  },
+                ),
+              ],
             ),
           ),
         ],

@@ -4,14 +4,16 @@
 
 create role anon nologin;
 create role authenticated nologin;
+-- The role Edge Functions use. As on Supabase, it skips row-level security.
+create role service_role nologin bypassrls;
 
 create schema extensions;
 create schema auth;
 create schema storage;
 
-grant usage on schema public, extensions, auth, storage to anon, authenticated;
-alter default privileges in schema public grant all on tables to anon, authenticated;
-alter default privileges in schema public grant all on functions to anon, authenticated;
+grant usage on schema public, extensions, auth, storage to anon, authenticated, service_role;
+alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
+alter default privileges in schema public grant all on functions to anon, authenticated, service_role;
 
 create table auth.users (
   id uuid primary key default gen_random_uuid(),

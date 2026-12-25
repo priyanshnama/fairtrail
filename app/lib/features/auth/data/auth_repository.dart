@@ -72,8 +72,12 @@ class SupabaseAuthRepository implements AuthRepository {
   @override
   Future<void> signOut() async {
     if (!kIsWeb) {
-      await _initGoogle();
-      await GoogleSignIn.instance.signOut();
+      // Best effort: a Google hiccup must never leave the user signed in to
+      // Fairtrail (above all right after they deleted their account).
+      try {
+        await _initGoogle();
+        await GoogleSignIn.instance.signOut();
+      } catch (_) {}
     }
     await _client.auth.signOut();
   }

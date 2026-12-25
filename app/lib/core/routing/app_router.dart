@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../design_system/gallery/design_gallery_page.dart';
+import '../../features/account/presentation/delete_account_page.dart';
 import '../../features/auth/presentation/splash_view.dart';
 import '../../features/auth/application/auth_providers.dart';
 import '../../features/auth/presentation/auth_page.dart';
@@ -43,6 +44,7 @@ class AppRoutes {
   static const newRecurring = '/recurring/new';
   static const search = '/search';
   static const profile = '/profile';
+  static const deleteAccount = '/account/delete';
 
   /// Debug-only design-system gallery.
   static const designGallery = '/dev/design';
@@ -143,6 +145,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(path: AppRoutes.search, builder: (_, _) => const SearchPage()),
       GoRoute(path: AppRoutes.profile, builder: (_, _) => const ProfilePage()),
+      GoRoute(
+        path: AppRoutes.deleteAccount,
+        builder: (_, _) => const DeleteAccountPage(),
+      ),
       if (kDebugMode)
         GoRoute(
           path: AppRoutes.designGallery,
