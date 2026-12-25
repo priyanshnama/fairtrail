@@ -132,6 +132,13 @@ class FakeLedgerRepository implements LedgerRepository {
   /// The receipt passed to the last [addExpense], if any.
   ReceiptImage? lastReceipt;
 
+  /// How many times an append was attempted, whether it failed or not.
+  int appendCalls = 0;
+
+  /// Runs at the start of every append, before it fails or succeeds. Lets a
+  /// test change what the server would answer next (for example the plan).
+  void Function()? onAppend;
+
   @override
   Future<List<LedgerEvent>> fetchEvents(String familyId) async =>
       List.of(events);
@@ -160,6 +167,8 @@ class FakeLedgerRepository implements LedgerRepository {
     required String payload,
     ReceiptImage? receipt,
   }) async {
+    appendCalls++;
+    onAppend?.call();
     if (failWith != null) throw Exception(failWith);
     if (failAdd) throw Exception('network');
     lastReceipt = receipt;
@@ -241,8 +250,22 @@ class FakeFamilyPlanRepository implements FamilyPlanRepository {
   final verified = <String>[];
   int trialStarts = 0;
 
+  /// How many times [fetch] was called.
+  int fetchCount = 0;
+
+  /// While set, [fetch] throws this (a failed plan lookup).
+  Object? failWith;
+
+  /// While set, [fetch] waits for it to complete before answering.
+  Completer<void>? gate;
+
   @override
-  Future<FamilyPlan> fetch(String familyId) async => plan;
+  Future<FamilyPlan> fetch(String familyId) async {
+    fetchCount++;
+    await gate?.future;
+    if (failWith != null) throw failWith!;
+    return plan;
+  }
 
   @override
   Future<FamilyPlan> startTrial(String familyId) async {

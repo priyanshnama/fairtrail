@@ -29,6 +29,7 @@ Future<void> _openAddExpense(
   int splitA = 60,
   List<String> children = const ['Ava'],
   FamilyPlan plan = FamilyPlan.free,
+  Object? planLookupFails,
 }) async {
   tester.view.physicalSize = const Size(800, 2400);
   tester.view.devicePixelRatio = 1;
@@ -38,7 +39,7 @@ Future<void> _openAddExpense(
   await fam.createFamily(splitA: splitA, childNames: children);
   ledger = FakeLedgerRepository();
   picker = FakeReceiptPicker();
-  plans = FakeFamilyPlanRepository(plan: plan);
+  plans = FakeFamilyPlanRepository(plan: plan)..failWith = planLookupFails;
 
   await tester.pumpWidget(
     ProviderScope(
@@ -243,14 +244,129 @@ void main() {
       expect(ledger.events, isEmpty);
     });
 
+    const fourUsed = FamilyPlan(
+      tier: PlanTier.free,
+      receiptsUsed: 4,
+      receiptsLimit: 5,
+      resetsAt: null,
+      children: 1,
+      childrenLimit: 1,
+      canStartTrial: true,
+    );
+    final panel = find.byKey(const Key('plan-limit-panel'));
+
     testWidgets('a server limit error on save shows the panel', (tester) async {
+      // Two phones saving at once: the plan looked fine just before the save,
+      // and the database refused the event.
       await _openAddExpense(tester);
       await tester.enterText(find.byKey(const Key('amount')), '12');
-      ledger.failWith = 'plan_limit_receipts';
+      ledger
+        ..failWith = 'plan_limit_receipts'
+        ..onAppend = () => plans.plan = atLimit;
+      await _tapSave(tester);
+      expect(ledger.appendCalls, 1);
+      expect(panel, findsOneWidget);
+      expect(ledger.events, isEmpty);
+    });
+
+    testWidgets('a successful save marks the plan stale', (tester) async {
+      await _openAddExpense(tester, plan: fourUsed);
+      await tester.enterText(find.byKey(const Key('amount')), '12');
+      await tester.tap(find.text('Choose'));
+      await tester.pumpAndSettle();
+      // The server counts this receipt as the fifth.
+      ledger.onAppend = () => plans.plan = atLimit;
+      await _tapSave(tester);
+      expect(ledger.events, hasLength(1));
+      expect(find.byType(HomePage), findsOneWidget);
+
+      // Whoever reads the plan next gets the new count, not the old one.
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(HomePage)),
+      );
+      container.read(familyPlanProvider);
+      await tester.pumpAndSettle();
+      expect(container.read(familyPlanProvider).value?.receiptsUsed, 5);
+    });
+
+    testWidgets('after the fifth receipt is saved, Add shows the panel', (
+      tester,
+    ) async {
+      await _openAddExpense(tester, plan: fourUsed);
+      await tester.enterText(find.byKey(const Key('amount')), '12');
+      await tester.tap(find.text('Choose'));
+      await tester.pumpAndSettle();
+      ledger.onAppend = () => plans.plan = atLimit;
+      await _tapSave(tester);
+      expect(ledger.events, hasLength(1));
+
+      await tester.tap(find.byIcon(Icons.add));
+      await tester.pumpAndSettle();
+      expect(panel, findsOneWidget);
+      expect(find.byKey(const Key('amount')), findsNothing);
+    });
+
+    testWidgets('at the limit by the time of the save: nothing is uploaded '
+        'and nothing is added', (tester) async {
+      await _openAddExpense(tester, plan: fourUsed);
+      await tester.enterText(find.byKey(const Key('amount')), '12');
+      await tester.tap(find.text('Choose'));
+      await tester.pumpAndSettle();
+      // The other parent used the last free receipt while this form was open.
       plans.plan = atLimit;
       await _tapSave(tester);
-      expect(find.byKey(const Key('plan-limit-panel')), findsOneWidget);
+
+      expect(panel, findsOneWidget);
+      expect(ledger.appendCalls, 0);
+      expect(ledger.lastReceipt, isNull);
       expect(ledger.events, isEmpty);
+    });
+
+    testWidgets('a plan lookup that fails at save time does not block the '
+        'save', (tester) async {
+      await _openAddExpense(tester, plan: fourUsed);
+      await tester.enterText(find.byKey(const Key('amount')), '12');
+      plans.failWith = Exception('network');
+      await _tapSave(tester);
+
+      expect(ledger.events, hasLength(1));
+      expect(find.byType(HomePage), findsOneWidget);
+    });
+
+    testWidgets('a correction is not checked against the receipt limit', (
+      tester,
+    ) async {
+      await _openAddExpense(tester, plan: fourUsed);
+      await tester.enterText(find.byKey(const Key('amount')), '12');
+      await tester.enterText(find.byKey(const Key('note')), 'Shoes');
+      ledger.onAppend = () => plans.plan = atLimit;
+      await _tapSave(tester);
+      ledger.onAppend = null;
+
+      await tester.tap(find.text('Shoes'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Correct'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('amount')), '15');
+      final save = find.widgetWithText(PillButton, 'Save correction');
+      await tester.ensureVisible(save);
+      await tester.tap(save);
+      await tester.pumpAndSettle();
+      expect(ledger.events, hasLength(2));
+    });
+
+    testWidgets('reopening Add after the plan changed on the server shows '
+        'the new state', (tester) async {
+      await _openAddExpense(tester, plan: fourUsed);
+      expect(find.byKey(const Key('amount')), findsOneWidget);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+
+      plans.plan = atLimit;
+      await tester.tap(find.byIcon(Icons.add));
+      await tester.pumpAndSettle();
+      expect(panel, findsOneWidget);
+      expect(find.byKey(const Key('amount')), findsNothing);
     });
 
     testWidgets('4 of 5 still opens the form', (tester) async {
@@ -268,6 +384,8 @@ void main() {
       );
       expect(find.byKey(const Key('amount')), findsOneWidget);
       expect(find.byKey(const Key('plan-limit-panel')), findsNothing);
+      // Nothing had read the plan before: opening looks it up once, not twice.
+      expect(plans.fetchCount, 1);
     });
 
     testWidgets('starting the trial from the panel opens the form', (
@@ -294,6 +412,28 @@ void main() {
       await tester.tap(find.byKey(const Key('add-category')));
       await tester.pumpAndSettle();
       expect(find.byType(PaywallPage), findsOneWidget);
+    });
+
+    testWidgets('a custom category when the plan lookup failed offers Retry, '
+        'not the paywall', (tester) async {
+      await _openAddExpense(tester, planLookupFails: Exception('network'));
+      // The plan is unknown, so the form is offered; the server decides.
+      expect(find.byKey(const Key('amount')), findsOneWidget);
+      await tester.ensureVisible(find.byKey(const Key('add-category')));
+      await tester.tap(find.byKey(const Key('add-category')));
+      await tester.pumpAndSettle();
+      expect(find.text('Could not check your plan.'), findsOneWidget);
+      expect(find.byType(PaywallPage), findsNothing);
+      expect(find.byKey(const Key('new-category-name')), findsNothing);
+
+      // The connection is back and the family is on Pro.
+      plans
+        ..failWith = null
+        ..plan = proPlan;
+      await tester.tap(find.text('Retry'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('new-category-name')), findsOneWidget);
+      expect(find.byType(PaywallPage), findsNothing);
     });
   });
 }

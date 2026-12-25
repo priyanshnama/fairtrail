@@ -9,6 +9,7 @@ import '../../../domain/models/family_plan.dart';
 import '../application/billing_controller.dart';
 import '../application/plan_providers.dart';
 import '../data/billing_store.dart';
+import 'plan_check.dart';
 
 /// Explains Fairtrail Pro. Pro belongs to the whole family and either parent can
 /// buy it. Reading the history and the shared record always stays free.
@@ -23,17 +24,40 @@ class _PaywallPageState extends ConsumerState<PaywallPage> {
   String _selected = BillingIds.proYearly;
 
   @override
+  void initState() {
+    super.initState();
+    // The other parent may have bought Pro, or the trial may have ended,
+    // since the plan was last read: read it again on opening. Not needed when
+    // nothing has read it yet (the first build fetches it), and done after
+    // the frame because providers cannot be invalidated while building.
+    if (ref.read(familyPlanProvider.exists)) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        // A lookup already under way is fresh enough.
+        if (mounted && !ref.read(familyPlanProvider).isLoading) {
+          ref.invalidate(familyPlanProvider);
+        }
+      });
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     final state = ref.watch(billingControllerProvider);
     final controller = ref.read(billingControllerProvider.notifier);
-    final plan = ref.watch(familyPlanProvider).value ?? FamilyPlan.free;
+    // Null until the server has answered. Nothing is offered for sale, and no
+    // trial, until it has: a family that already pays must not see offers
+    // because the lookup failed or is slow.
+    final plan = ref.watch(familyPlanProvider).value;
+    final planFailed = ref.watch(planLookupFailedProvider);
     final p = context.palette;
 
     String priceOf(String id, String fallback) =>
         state.product(id)?.price ?? fallback;
     final canBuy = state.available && !state.busy;
-    final isPro = plan.tier == PlanTier.pro;
-    final isTrial = plan.tier == PlanTier.trial;
+    final isPro = plan?.tier == PlanTier.pro;
+    final isTrial = plan?.tier == PlanTier.trial;
+    final canStartTrial = plan?.canStartTrial ?? false;
+    final offer = plan != null && !isPro;
 
     return Scaffold(
       body: SafeArea(
@@ -95,15 +119,18 @@ class _PaywallPageState extends ConsumerState<PaywallPage> {
                     _Note(
                       text:
                           'Your free trial is active'
-                          '${plan.trialEndsAt == null ? '' : ' until ${_date(plan.trialEndsAt!)}'}'
+                          '${plan?.trialEndsAt == null ? '' : ' until ${_date(plan!.trialEndsAt!)}'}'
                           '. Everything in Pro is unlocked.',
                     ),
-                  if (state.status == BillingStatus.loading)
+                  if (planFailed)
+                    const PlanCheckFailed()
+                  else if (plan == null ||
+                      state.status == BillingStatus.loading)
                     const Padding(
                       padding: EdgeInsets.all(AppSpacing.lg),
                       child: Center(child: CircularProgressIndicator()),
                     ),
-                  if (!isPro) ...[
+                  if (offer) ...[
                     _PlanCard(
                       title: 'Pro, yearly',
                       detail: 'Cancel any time in Google Play.',
@@ -173,23 +200,23 @@ class _PaywallPageState extends ConsumerState<PaywallPage> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  if (!isPro && plan.canStartTrial)
+                  if (offer && canStartTrial)
                     PillButton(
                       label: 'Start 7-day free trial',
                       variant: PillButtonVariant.amber,
                       busy: state.status == BillingStatus.purchasing,
                       onPressed: state.busy ? null : controller.startTrial,
                     ),
-                  if (!isPro)
+                  if (offer)
                     PillButton(
                       label: _selected == BillingIds.proMonthly
                           ? 'Continue with Pro, monthly'
                           : 'Continue with Pro, yearly',
-                      variant: plan.canStartTrial
+                      variant: canStartTrial
                           ? PillButtonVariant.secondary
                           : PillButtonVariant.amber,
                       busy:
-                          !plan.canStartTrial &&
+                          !canStartTrial &&
                           state.status == BillingStatus.purchasing,
                       onPressed: canBuy
                           ? () => controller.buy(_selected)

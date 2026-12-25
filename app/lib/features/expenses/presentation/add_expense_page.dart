@@ -21,6 +21,7 @@ import '../../../core/routing/app_router.dart';
 import '../../auth/application/auth_providers.dart';
 import '../../billing/application/billing_controller.dart';
 import '../../billing/application/plan_providers.dart';
+import '../../billing/presentation/plan_check.dart';
 import '../../invite/application/invite_providers.dart';
 import '../../family/application/family_providers.dart';
 import '../application/expense_providers.dart';
@@ -104,6 +105,19 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
   @override
   void initState() {
     super.initState();
+    // The plan may have changed since it was last read (a receipt saved on
+    // the other phone, a purchase, a new month): read it again on opening.
+    // Not needed when nothing has read it yet (the first build fetches it),
+    // and done after the frame because providers cannot be invalidated while
+    // building.
+    if (ref.read(familyPlanProvider.exists)) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        // A lookup already under way is fresh enough.
+        if (mounted && !ref.read(familyPlanProvider).isLoading) {
+          ref.invalidate(familyPlanProvider);
+        }
+      });
+    }
     _amount.addListener(() {
       if (mounted) setState(() {});
     });
@@ -168,6 +182,16 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
     });
   }
 
+  /// Asks the server for the plan right before a new expense is saved. If the
+  /// lookup fails the save goes ahead: the database enforces the limit.
+  Future<bool> _atReceiptLimitNow() async {
+    try {
+      return (await ref.refresh(familyPlanProvider.future)).atReceiptLimit;
+    } catch (_) {
+      return false;
+    }
+  }
+
   Future<void> _submit(Family family, String userId) async {
     if (!_form.currentState!.validate()) return;
     setState(() {
@@ -175,6 +199,14 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
       _error = null;
     });
     try {
+      final repo = ref.read(ledgerRepositoryProvider);
+      final correcting = widget.correcting;
+      if (correcting == null && await _atReceiptLimitNow()) {
+        // build() now shows the limit panel in place of the form. Nothing was
+        // uploaded: the receipts bucket is insert-only, so a photo sent before
+        // the database refuses the expense would stay there for good.
+        return;
+      }
       final receipt = _receipt;
       final payload = buildExpensePayload(
         amountMinor: parseAmountMinor(_amount.text)!,
@@ -192,8 +224,6 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
             widget.fromTemplate?.dueDate ??
             widget.correcting?.current.recurringDueDate,
       );
-      final repo = ref.read(ledgerRepositoryProvider);
-      final correcting = widget.correcting;
       if (correcting == null) {
         await repo.addExpense(
           familyId: family.id,
@@ -212,6 +242,8 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
         );
       }
       ref.invalidate(ledgerStateProvider);
+      // A saved receipt changes the count the plan reports.
+      ref.invalidate(familyPlanProvider);
       if (mounted) context.pop();
     } catch (e) {
       if (mounted) {
@@ -357,9 +389,13 @@ class _AddExpensePageState extends ConsumerState<AddExpensePage> {
                           key: const Key('add-category'),
                           avatar: const Icon(Icons.add, size: 18),
                           label: const Text('New'),
-                          onPressed: ref.read(hasPaidPlanProvider)
-                              ? _addCategory
-                              : () => context.push(AppRoutes.paywall),
+                          onPressed: () => withKnownPlan(
+                            context,
+                            ref,
+                            (plan) => plan.isPaid
+                                ? _addCategory()
+                                : context.push(AppRoutes.paywall),
+                          ),
                         ),
                       ],
                     ),

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:fairtrail/features/auth/application/auth_providers.dart';
 import 'package:fairtrail/core/design_system/tokens/app_theme.dart';
 import 'package:fairtrail/domain/models/family_plan.dart';
@@ -15,6 +17,9 @@ import '../../support/fake_billing_store.dart';
 import '../../support/fakes.dart';
 
 void main() {
+  // The plan provider listens for the app coming back to the foreground.
+  TestWidgetsFlutterBinding.ensureInitialized();
+
   Future<({ProviderContainer c, FakeFamilyPlanRepository plans})> make(
     FakeBillingStore store, {
     FamilyPlan plan = FamilyPlan.free,
@@ -192,13 +197,17 @@ void main() {
       WidgetTester t, {
       FamilyPlan plan = FamilyPlan.free,
       bool dark = false,
+      Object? planLookupFails,
+      Completer<void>? gate,
     }) async {
       t.view.physicalSize = const Size(800, 2400);
       t.view.devicePixelRatio = 1;
       addTearDown(t.view.reset);
       final fam = FakeFamilyRepository();
       await fam.createFamily(splitA: 50, childNames: ['Ava']);
-      final plans = FakeFamilyPlanRepository(plan: plan);
+      final plans = FakeFamilyPlanRepository(plan: plan)
+        ..failWith = planLookupFails
+        ..gate = gate;
       await t.pumpWidget(
         ProviderScope(
           overrides: [
@@ -215,9 +224,19 @@ void main() {
           ),
         ),
       );
-      await t.pumpAndSettle();
+      if (gate == null) {
+        await t.pumpAndSettle();
+      } else {
+        // A spinner never settles.
+        await t.pump();
+        await t.pump(const Duration(milliseconds: 100));
+      }
       return plans;
     }
+
+    final failed = find.text('Could not check your plan.');
+    final trial = find.text('Start 7-day free trial');
+    final buy = find.textContaining('Continue with Pro');
 
     testWidgets('shows both plans with store prices and the trial', (t) async {
       await pump(t);
@@ -275,6 +294,104 @@ void main() {
     testWidgets('renders in dark mode', (t) async {
       await pump(t, dark: true);
       expect(find.text('Start 7-day free trial'), findsOneWidget);
+    });
+
+    testWidgets('a failed plan lookup offers Retry and nothing to buy; Retry '
+        'that finds Pro says so', (t) async {
+      final plans = await pump(
+        t,
+        plan: proPlan,
+        planLookupFails: Exception('network'),
+      );
+      expect(failed, findsOneWidget);
+      expect(trial, findsNothing);
+      expect(buy, findsNothing);
+      expect(find.textContaining('yearly'), findsNothing);
+      // Restoring does not depend on the plan.
+      expect(find.text('Restore purchases'), findsOneWidget);
+
+      plans.failWith = null;
+      await t.tap(find.text('Retry'));
+      await t.pumpAndSettle();
+      expect(failed, findsNothing);
+      expect(find.textContaining('Pro is active'), findsOneWidget);
+      expect(buy, findsNothing);
+    });
+
+    testWidgets('Retry that finds the free plan shows the offers', (t) async {
+      final plans = await pump(t, planLookupFails: Exception('network'));
+      expect(failed, findsOneWidget);
+
+      plans.failWith = null;
+      await t.tap(find.text('Retry'));
+      await t.pumpAndSettle();
+      expect(failed, findsNothing);
+      expect(trial, findsOneWidget);
+      expect(find.text('Continue with Pro, yearly'), findsOneWidget);
+    });
+
+    testWidgets('the first plan lookup in flight shows loading, not offers', (
+      t,
+    ) async {
+      final gate = Completer<void>();
+      await pump(t, plan: proPlan, gate: gate);
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      expect(trial, findsNothing);
+      expect(buy, findsNothing);
+      expect(failed, findsNothing);
+
+      gate.complete();
+      await t.pumpAndSettle();
+      expect(find.textContaining('Pro is active'), findsOneWidget);
+    });
+
+    testWidgets('opening the paywall reads the plan again', (t) async {
+      t.view.physicalSize = const Size(800, 2400);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+      final fam = FakeFamilyRepository();
+      await fam.createFamily(splitA: 50, childNames: ['Ava']);
+      final plans = FakeFamilyPlanRepository();
+      await t.pumpWidget(
+        ProviderScope(
+          overrides: [
+            authRepositoryProvider.overrideWithValue(
+              FakeAuthRepository(userId: 'user-1'),
+            ),
+            familyRepositoryProvider.overrideWithValue(fam),
+            familyPlanRepositoryProvider.overrideWithValue(plans),
+            billingStoreProvider.overrideWithValue(FakeBillingStore()),
+          ],
+          child: MaterialApp(
+            theme: AppTheme.light(),
+            home: Consumer(
+              builder: (context, ref, _) => Scaffold(
+                body: TextButton(
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const PaywallPage(),
+                    ),
+                  ),
+                  // Another page already read the plan: free at that time.
+                  child: Text(
+                    'open ${ref.watch(familyPlanProvider).value?.tier.name}',
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await t.pumpAndSettle();
+      expect(find.text('open free'), findsOneWidget);
+      expect(plans.fetchCount, 1);
+
+      plans.plan = proPlan; // the other parent bought Pro since
+      await t.tap(find.text('open free'));
+      await t.pumpAndSettle();
+      expect(plans.fetchCount, 2);
+      expect(find.textContaining('Pro is active'), findsOneWidget);
+      expect(buy, findsNothing);
     });
   });
 }

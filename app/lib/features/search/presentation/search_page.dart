@@ -14,6 +14,7 @@ import '../../../domain/models/family.dart';
 import '../../../domain/services/expense_search.dart';
 import '../../../domain/services/money.dart';
 import '../../auth/application/auth_providers.dart';
+import '../../billing/presentation/plan_check.dart';
 import '../../expenses/application/expense_providers.dart';
 import '../../family/application/family_providers.dart';
 import '../application/search_access.dart';
@@ -76,10 +77,16 @@ class _SearchPageState extends ConsumerState<SearchPage> {
 
   @override
   Widget build(BuildContext context) {
-    final allowed = ref.watch(canSearchHistoryProvider);
     return Scaffold(
       appBar: AppBar(title: const Text('Expenses')),
-      body: allowed ? _body(context) : _locked(context),
+      body: switch (ref.watch(searchAccessProvider)) {
+        SearchAccess.allowed => _body(context),
+        SearchAccess.locked => _locked(context),
+        SearchAccess.checking => const Center(
+          child: CircularProgressIndicator(),
+        ),
+        SearchAccess.checkFailed => const Center(child: PlanCheckFailed()),
+      },
     );
   }
 

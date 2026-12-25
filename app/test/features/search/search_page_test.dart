@@ -13,6 +13,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'dart:async';
+
 import '../../support/fake_billing_store.dart';
 import '../../support/fakes.dart';
 
@@ -35,6 +37,8 @@ Future<FakeLedgerRepository> _open(
   WidgetTester tester, {
   bool seed = true,
   bool allowed = true,
+  FakeFamilyPlanRepository? plans,
+  bool settle = true,
 }) async {
   tester.view.physicalSize = const Size(800, 2400);
   tester.view.devicePixelRatio = 1;
@@ -76,7 +80,10 @@ Future<FakeLedgerRepository> _open(
         receiptPickerProvider.overrideWithValue(FakeReceiptPicker()),
         billingStoreProvider.overrideWithValue(FakeBillingStore()),
         familyPlanRepositoryProvider.overrideWithValue(
-          FakeFamilyPlanRepository(plan: allowed ? proPlan : FamilyPlan.free),
+          plans ??
+              FakeFamilyPlanRepository(
+                plan: allowed ? proPlan : FamilyPlan.free,
+              ),
         ),
       ],
       child: const FairtrailApp(),
@@ -84,7 +91,13 @@ Future<FakeLedgerRepository> _open(
   );
   await tester.pumpAndSettle();
   await tester.tap(find.byTooltip('Search history'));
-  await tester.pumpAndSettle();
+  if (settle) {
+    await tester.pumpAndSettle();
+  } else {
+    // A spinner never settles: just finish the page transition.
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+  }
   return ledger;
 }
 
@@ -177,5 +190,66 @@ void main() {
     await tester.tap(find.text('See Pro'));
     await tester.pumpAndSettle();
     expect(find.byType(PaywallPage), findsOneWidget);
+  });
+  group('when the plan cannot be checked', () {
+    final locked = find.textContaining('part of Pro');
+    final failed = find.text('Could not check your plan.');
+
+    testWidgets('a failed lookup offers Retry, not the locked state; Retry '
+        'that finds Pro opens search', (tester) async {
+      final plans = FakeFamilyPlanRepository(plan: proPlan)
+        ..failWith = Exception('network');
+      await _open(tester, plans: plans);
+      expect(failed, findsOneWidget);
+      expect(locked, findsNothing);
+      expect(find.text('See Pro'), findsNothing);
+      expect(find.byType(TextField), findsNothing);
+
+      plans.failWith = null;
+      await tester.tap(find.text('Retry'));
+      await tester.pumpAndSettle();
+      expect(failed, findsNothing);
+      expect(find.byType(TextField), findsOneWidget);
+      expect(find.text('2 expenses'), findsOneWidget);
+    });
+
+    testWidgets('Retry that finds the free plan shows the locked state', (
+      tester,
+    ) async {
+      final plans = FakeFamilyPlanRepository()..failWith = Exception('network');
+      await _open(tester, plans: plans);
+      expect(failed, findsOneWidget);
+
+      plans.failWith = null;
+      await tester.tap(find.text('Retry'));
+      await tester.pumpAndSettle();
+      expect(failed, findsNothing);
+      expect(locked, findsOneWidget);
+    });
+
+    testWidgets('Retry that fails again still offers Retry', (tester) async {
+      final plans = FakeFamilyPlanRepository()..failWith = Exception('network');
+      await _open(tester, plans: plans);
+      await tester.tap(find.text('Retry'));
+      await tester.pumpAndSettle();
+      expect(plans.fetchCount, 2);
+      expect(failed, findsOneWidget);
+      expect(locked, findsNothing);
+    });
+
+    testWidgets('the first lookup in flight shows loading, not the locked '
+        'state', (tester) async {
+      final plans = FakeFamilyPlanRepository(plan: proPlan)
+        ..gate = Completer<void>();
+      await _open(tester, plans: plans, settle: false);
+      expect(find.byType(SearchPage), findsOneWidget);
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      expect(locked, findsNothing);
+      expect(failed, findsNothing);
+
+      plans.gate!.complete();
+      await tester.pumpAndSettle();
+      expect(find.text('2 expenses'), findsOneWidget);
+    });
   });
 }

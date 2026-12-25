@@ -12,6 +12,7 @@ import 'package:fairtrail/features/expenses/application/expense_providers.dart';
 import 'package:fairtrail/features/family/application/family_providers.dart';
 import 'package:fairtrail/features/recurring/application/recurring_providers.dart';
 import 'package:fairtrail/features/recurring/data/reminder_scheduler.dart';
+import 'package:fairtrail/features/recurring/presentation/new_recurring_page.dart';
 import 'package:fairtrail/main.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -24,11 +25,13 @@ import '../../support/fakes.dart';
 late FakeLedgerRepository ledger;
 late FakeRecurringRepository recurring;
 late FakeReminderScheduler scheduler;
+late FakeFamilyPlanRepository plans;
 
 /// Today is fixed at 2026-12-10 (a Thursday).
 Future<void> _pump(
   WidgetTester tester, {
   FamilyPlan plan = FamilyPlan.free,
+  Object? planLookupFails,
 }) async {
   tester.view.physicalSize = const Size(800, 2400);
   tester.view.devicePixelRatio = 1;
@@ -37,6 +40,7 @@ Future<void> _pump(
   await fam.createFamily(splitA: 60, childNames: ['Ava']);
   ledger = FakeLedgerRepository();
   scheduler = FakeReminderScheduler();
+  plans = FakeFamilyPlanRepository(plan: plan)..failWith = planLookupFails;
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
@@ -48,9 +52,7 @@ Future<void> _pump(
         receiptPickerProvider.overrideWithValue(FakeReceiptPicker()),
         recurringRepositoryProvider.overrideWithValue(recurring),
         billingStoreProvider.overrideWithValue(FakeBillingStore()),
-        familyPlanRepositoryProvider.overrideWithValue(
-          FakeFamilyPlanRepository(plan: plan),
-        ),
+        familyPlanRepositoryProvider.overrideWithValue(plans),
         reminderSchedulerProvider.overrideWithValue(scheduler),
         todayProvider.overrideWithValue(DateTime.utc(2026, 12, 10)),
       ],
@@ -161,6 +163,54 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(PaywallPage), findsOneWidget);
     expect(recurring.entries, isEmpty);
+  });
+
+  testWidgets('New recurring when the plan lookup failed offers Retry, not '
+      'the paywall; Retry that finds Pro opens the form', (tester) async {
+    await _pump(tester, planLookupFails: Exception('network'));
+    await tester.tap(find.text('Recurring'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('New recurring'));
+    await tester.pumpAndSettle();
+    expect(find.text('Could not check your plan.'), findsOneWidget);
+    expect(find.byType(PaywallPage), findsNothing);
+    expect(find.byType(NewRecurringPage), findsNothing);
+
+    plans
+      ..failWith = null
+      ..plan = proPlan;
+    await tester.tap(find.text('Retry'));
+    await tester.pumpAndSettle();
+    expect(find.byType(NewRecurringPage), findsOneWidget);
+    expect(find.byType(PaywallPage), findsNothing);
+  });
+
+  testWidgets('Retry that finds the free plan reaches the paywall', (
+    tester,
+  ) async {
+    await _pump(tester, planLookupFails: Exception('network'));
+    await tester.tap(find.text('Recurring'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('New recurring'));
+    await tester.pumpAndSettle();
+    expect(find.byType(PaywallPage), findsNothing);
+
+    plans.failWith = null;
+    await tester.tap(find.text('Retry'));
+    await tester.pumpAndSettle();
+    expect(find.byType(PaywallPage), findsOneWidget);
+  });
+
+  testWidgets('Retry that fails again offers Retry again', (tester) async {
+    await _pump(tester, planLookupFails: Exception('network'));
+    await tester.tap(find.text('Recurring'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('New recurring'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Retry'));
+    await tester.pumpAndSettle();
+    expect(find.text('Could not check your plan.'), findsOneWidget);
+    expect(find.byType(PaywallPage), findsNothing);
   });
 
   testWidgets('creating a template stores one entry and asks permission', (
