@@ -21,8 +21,9 @@ const deps: IssueDeps = {
     return data.user?.id ?? null;
   },
   async isMember(userId, familyId) {
-    const { data } = await admin.from('family_members').select('user_id')
+    const { data, error } = await admin.from('family_members').select('user_id')
       .eq('family_id', familyId).eq('user_id', userId).maybeSingle();
+    if (error) throw error;
     return data != null;
   },
   async plan(familyId) {

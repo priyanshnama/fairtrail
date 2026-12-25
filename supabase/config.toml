@@ -1,0 +1,13 @@
+# Per-function deploy settings, so a plain `supabase functions deploy` is correct
+# and nobody has to remember a flag.
+project_id = "fqhqalyylxusoekuiyai"
+
+# Public lookup behind https://fairtrail.ganax.app/verify. It must answer without
+# a login; it returns no names, amounts or family ids.
+[functions.verify-record]
+verify_jwt = false
+
+# Called by a scheduler, not a signed-in user. It checks the x-webhook-secret
+# header itself.
+[functions.refresh-entitlements]
+verify_jwt = false

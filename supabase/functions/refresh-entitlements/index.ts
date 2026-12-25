@@ -5,7 +5,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 import { fetchSubscription, googleAccessToken } from '../_shared/google_auth.ts';
 import { mapSubscription, type PlaySubscription } from '../verify-purchase/play.ts';
 
-const PACKAGE = 'app.ganax.fairtrail';
+const PACKAGE = 'app.priyanshnama.fairtrail';
 const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
 
 Deno.serve(async (req) => {
@@ -17,8 +17,9 @@ Deno.serve(async (req) => {
 
   // Anything not already expired more than a day ago can still change.
   const since = new Date(Date.now() - 86_400_000).toISOString();
-  const { data: rows } = await admin.from('family_entitlements')
+  const { data: rows, error: readError } = await admin.from('family_entitlements')
     .select('purchase_token').or(`state.neq.expired,expires_at.gt.${since}`);
+  if (readError) return new Response('could not read entitlements', { status: 500 });
 
   let updated = 0;
   let failed = 0;
@@ -31,11 +32,12 @@ Deno.serve(async (req) => {
       }
       const mapped = mapSubscription(play.body as PlaySubscription);
       if (!mapped) continue;
-      await admin.from('family_entitlements').update({
+      const { error } = await admin.from('family_entitlements').update({
         state: mapped.state,
         expires_at: mapped.expiresAt,
         updated_at: new Date().toISOString(),
       }).eq('purchase_token', purchase_token);
+      if (error) throw error;
       updated++;
     } catch (_) {
       failed++;

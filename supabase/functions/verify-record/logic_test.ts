@@ -43,7 +43,7 @@ Deno.test('the public response has no family id, names or amounts', async () => 
   const r = await verifyRecord(deps, ID);
   const keys = Object.keys(r.body as object);
   assert(!keys.includes('family_id'));
-  assert(!JSON.stringify(r.body).includes(row.family_id));
+  assert(!JSON.stringify(r.body).includes(row.family_id as string));
 });
 
 Deno.test('unknown and malformed ids get the same not-found', async () => {
@@ -53,4 +53,27 @@ Deno.test('unknown and malformed ids get the same not-found', async () => {
   assertEquals(unknown, { status: 404, body: { error: 'not_found' } });
   assertEquals(malformed, unknown);
   assertEquals(missing, unknown);
+});
+
+Deno.test('a database failure is an error, never a "not found"', async () => {
+  const failing = { ...deps, certificate: () => Promise.reject(new Error('db down')) };
+  let threw = false;
+  try {
+    await verifyRecord(failing, ID);
+  } catch {
+    threw = true;
+  }
+  assert(threw);
+});
+
+Deno.test('a certificate whose family was erased still verifies, with nothing added since', async () => {
+  const erased = {
+    ...deps,
+    certificate: () => Promise.resolve({ ...row, family_id: null }),
+    eventsSince: () => Promise.reject(new Error('must not be called')),
+  };
+  const r = await verifyRecord(erased, ID);
+  assertEquals(r.status, 200);
+  assertEquals((r.body as Record<string, unknown>).events_added_since, 0);
+  assertEquals((r.body as Record<string, unknown>).signature, 'sig');
 });

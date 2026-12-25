@@ -1,13 +1,13 @@
 // A member sends the Play purchase token after buying Pro; we check it with
 // Google, then store the result for the family. Pro is granted only from this
 // verified record, never from what the app claims.
-// Secrets (set by hand): PLAY_SERVICE_ACCOUNT (JSON). Package: app.ganax.fairtrail.
+// Secrets (set by hand): PLAY_SERVICE_ACCOUNT (JSON). Package: app.priyanshnama.fairtrail.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { cors, isUuid, json } from '../_shared/http.ts';
 import { fetchSubscription, googleAccessToken } from '../_shared/google_auth.ts';
 import { mapSubscription, type PlaySubscription } from './play.ts';
 
-const PACKAGE = 'app.ganax.fairtrail';
+const PACKAGE = 'app.priyanshnama.fairtrail';
 const url = Deno.env.get('SUPABASE_URL')!;
 const admin = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
 
@@ -27,13 +27,15 @@ Deno.serve(async (req) => {
     if (!isUuid(family_id) || typeof purchase_token !== 'string' || purchase_token.length < 10) {
       return json(400, { error: 'invalid_request' });
     }
-    const { data: member } = await admin.from('family_members').select('user_id')
+    const { data: member, error: memberError } = await admin.from('family_members').select('user_id')
       .eq('family_id', family_id).eq('user_id', user.id).maybeSingle();
+    if (memberError) throw memberError;
     if (!member) return json(403, { error: 'not_a_member' });
 
     // A token already tied to another family is never re-assigned.
-    const { data: existing } = await admin.from('family_entitlements').select('family_id')
+    const { data: existing, error: existingError } = await admin.from('family_entitlements').select('family_id')
       .eq('purchase_token', purchase_token).maybeSingle();
+    if (existingError) throw existingError;
     if (existing && existing.family_id !== family_id) return json(409, { error: 'token_in_use' });
 
     const sa = JSON.parse(Deno.env.get('PLAY_SERVICE_ACCOUNT') ?? '{}');

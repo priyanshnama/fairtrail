@@ -1,5 +1,6 @@
-// Public: returns what the verification page needs to check a certificate.
-// Deploy with --no-verify-jwt. No secrets beyond the platform-provided ones.
+// Public (verify_jwt = false in supabase/config.toml): returns what the
+// verification page needs to check a certificate. No secrets beyond the
+// platform-provided ones.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { cors, json } from '../_shared/http.ts';
 import { signedString } from '../_shared/record_signing.ts';
@@ -13,12 +14,16 @@ Deno.serve(async (req) => {
   try {
     const r = await verifyRecord({
       async certificate(cid) {
-        const { data } = await admin.from('record_certificates').select('*').eq('id', cid).maybeSingle();
+        // A database error must surface as 500, never as "not found": the page
+        // tells people a missing certificate may mean the record is not genuine.
+        const { data, error } = await admin.from('record_certificates').select('*').eq('id', cid).maybeSingle();
+        if (error) throw error;
         return (data as StoredRow | null) ?? null;
       },
       async eventsSince(familyId, headSeq) {
-        const { count } = await admin.from('events').select('id', { count: 'exact', head: true })
+        const { count, error } = await admin.from('events').select('id', { count: 'exact', head: true })
           .eq('family_id', familyId).gt('seq', headSeq);
+        if (error) throw error;
         return count ?? 0;
       },
       signedString: (r) =>
