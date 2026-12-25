@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Backs up the Fairtrail Supabase project to a Cloudflare R2 bucket:
 #   1. database dump (all tables, including the append-only events ledger)
-#   2. receipt photos (Supabase Storage bucket "receipts")
+#   2. receipt photos (Supabase Storage bucket "receipts"); photos removed at
+#      the source are kept 30 days in receipts-removed/ and then dropped
 # Run it daily (cron, launchd or a scheduled CI job). See docs/backup.md.
 #
 # Needs: pg_dump (same major version as the Supabase database), rclone, gzip.
@@ -17,6 +18,7 @@ set -euo pipefail
 : "${R2_SECRET:?}"
 R2_BUCKET="${R2_BUCKET:-fairtrail-backups}"
 KEEP_DUMPS="${KEEP_DUMPS:-30}"   # how many daily dumps to keep
+KEEP_REMOVED_DAYS="${KEEP_REMOVED_DAYS:-30}"   # how long removed receipts stay
 
 stamp="$(date -u +%Y%m%dT%H%M%SZ)"
 work="$(mktemp -d)"
@@ -59,10 +61,28 @@ test -s "$work/db-$stamp.sql.gz"
 echo "Uploading dump..."
 rclone copyto "$work/db-$stamp.sql.gz" "R2:$R2_BUCKET/db/db-$stamp.sql.gz"
 
-# Receipts are never changed or deleted by the app, so a plain copy (which
-# never deletes on the destination) is the right mode.
+# Receipts are never changed, and are removed only when a family is erased
+# (account deletion). Mirror the bucket, but do not drop a removed file at once:
+# move it to a dated folder and keep it KEEP_REMOVED_DAYS days. That protects
+# against an accidental wipe of the source, and still lets us say truthfully
+# that erased data leaves the backups after that many days.
 echo "Copying receipts..."
-rclone copy "SB:receipts" "R2:$R2_BUCKET/receipts" --transfers 4
+rclone sync "SB:receipts" "R2:$R2_BUCKET/receipts" --transfers 4 \
+  --backup-dir "R2:$R2_BUCKET/receipts-removed/$stamp"
+
+echo "Dropping receipts removed more than $KEEP_REMOVED_DAYS days ago..."
+cutoff="$(date -u -d "$KEEP_REMOVED_DAYS days ago" +%Y%m%d 2>/dev/null \
+  || date -u -v-"${KEEP_REMOVED_DAYS}"d +%Y%m%d)"
+rclone lsf --dirs-only "R2:$R2_BUCKET/receipts-removed" 2>/dev/null \
+  | while read -r d; do
+      day="${d%%T*}"   # folder names start with the run's date, YYYYMMDD
+      case "$day" in
+        [0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9])
+          if [ "$day" -lt "$cutoff" ]; then
+            rclone purge "R2:$R2_BUCKET/receipts-removed/${d%/}"
+          fi ;;
+      esac
+    done || true
 
 echo "Pruning old dumps (keeping $KEEP_DUMPS)..."
 rclone lsf "R2:$R2_BUCKET/db" | sort | head -n "-$KEEP_DUMPS" \

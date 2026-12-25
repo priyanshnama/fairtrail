@@ -35,8 +35,11 @@ scripts/backup.sh
 ```
 
 Schedule it daily (macOS `launchd`/`cron`, or a scheduled CI job with the
-values stored as secrets). The script keeps the last 30 dumps and never deletes
-receipts from the backup.
+values stored as secrets). The script keeps the last 30 dumps. Receipt photos
+are mirrored: a photo removed at the source (only account deletion does that)
+is moved to `receipts-removed/<run date>/` and dropped 30 days later. So erased
+data is gone from the backups within 30 days, which is the figure the privacy
+policy and the account deletion page should state.
 
 ## When a run fails
 
