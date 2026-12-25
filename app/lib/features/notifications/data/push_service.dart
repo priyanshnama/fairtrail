@@ -1,7 +1,8 @@
 import 'dart:async';
 
-import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
+
+import '../../../core/firebase/firebase_bootstrap.dart';
 
 enum PushPermission { unavailable, notAsked, granted, denied }
 
@@ -57,11 +58,11 @@ class FcmPushService implements PushService {
 
   final FirebaseMessaging _fcm;
 
-  /// Initialises Firebase. Returns [NoopPushService] when the app was built
-  /// without `google-services.json`, so the app still runs.
+  /// Returns [NoopPushService] when Firebase is unavailable (the app was built
+  /// without `google-services.json`), so the app still runs.
   static Future<PushService> tryCreate() async {
+    if (!await initializeFirebaseOnce()) return const NoopPushService();
     try {
-      await Firebase.initializeApp();
       return FcmPushService._(FirebaseMessaging.instance);
     } catch (_) {
       return const NoopPushService();

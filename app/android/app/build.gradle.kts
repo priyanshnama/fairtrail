@@ -17,7 +17,7 @@ if (hasReleaseKey) {
 }
 
 android {
-    namespace = "app.ganax.fairtrail"
+    namespace = "app.priyanshnama.fairtrail"
     compileSdk = maxOf(flutter.compileSdkVersion, 37) // flutter_local_notifications needs 37
     ndkVersion = flutter.ndkVersion
 
@@ -29,7 +29,7 @@ android {
 
     defaultConfig {
         // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "app.ganax.fairtrail"
+        applicationId = "app.priyanshnama.fairtrail"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion
@@ -89,9 +89,12 @@ flutter {
     source = "../.."
 }
 
-// Push notifications: apply the Google services plugin only when the owner has
-// added google-services.json (gitignored). Without it the app still builds and
-// push is simply unavailable.
+// Push notifications and crash reporting: apply the Google services and
+// Crashlytics plugins only when the owner has added google-services.json
+// (gitignored). Without it the app still builds; push and crash reporting are
+// simply unavailable. With it, a release build uploads the R8 mapping file to
+// Crashlytics (needs network) so Java/Kotlin stack traces are readable.
 if (file("google-services.json").exists()) {
     apply(plugin = "com.google.gms.google-services")
+    apply(plugin = "com.google.firebase.crashlytics")
 }

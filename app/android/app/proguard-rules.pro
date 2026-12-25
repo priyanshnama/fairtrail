@@ -13,3 +13,7 @@
 # Flutter embeds deferred-component hooks that reference Play Core, which this
 # app does not use.
 -dontwarn com.google.android.play.core.**
+
+# Firebase Crashlytics ships its own consumer rules. Keep file names and line
+# numbers so the stack traces in crash reports can be read once deobfuscated.
+-keepattributes SourceFile, LineNumberTable
