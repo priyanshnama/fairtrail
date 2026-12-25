@@ -2,7 +2,7 @@
 
 Supabase's free plan has no automatic backups, and a project idle for a week
 is paused. Until Fairtrail pays for Supabase Pro, run `scripts/backup.sh`
-weekly. It copies the database dump and the receipt photos to a Cloudflare R2
+daily. It copies the database dump and the receipt photos to a Cloudflare R2
 bucket (free up to about 10 GB). The events table is append-only and
 hash-chained, so a restored dump can be checked with `verifyChain`.
 
@@ -20,7 +20,7 @@ hash-chained, so a restored dump can be checked with `verifyChain`.
 
 ## Scheduled on GitHub
 
-`.github/workflows/backup.yml` runs the script every Sunday (and on demand from
+`.github/workflows/backup.yml` runs the script every day (and on demand from
 the Actions tab). Add these repository secrets: `SUPABASE_DB_URL`,
 `SUPABASE_S3_ENDPOINT`, `SUPABASE_S3_KEY_ID`, `SUPABASE_S3_SECRET`,
 `R2_ENDPOINT`, `R2_KEY_ID`, `R2_SECRET`. GitHub runners have no IPv6, so
@@ -34,9 +34,23 @@ the direct one.
 scripts/backup.sh
 ```
 
-Schedule it weekly (macOS `launchd`/`cron`, or a scheduled CI job with the
-values stored as secrets). The script keeps the last 12 dumps and never deletes
+Schedule it daily (macOS `launchd`/`cron`, or a scheduled CI job with the
+values stored as secrets). The script keeps the last 30 dumps and never deletes
 receipts from the backup.
+
+## When a run fails
+
+The first four runs (December 2026) failed for three different reasons. They
+are the ones to check first:
+
+| Message | Cause | Fix |
+| --- | --- | --- |
+| `tls: handshake failure` on upload | `R2_ENDPOINT` is wrong | It must be exactly `https://<account id>.r2.cloudflarestorage.com`, with no bucket name and no path. |
+| `AccessDenied` on upload | The R2 token cannot check or create buckets | Handled in the script (`RCLONE_CONFIG_R2_NO_CHECK_BUCKET`). If it still appears, the token lacks Object Read & Write on `fairtrail-backups`: create a new token for that bucket and update `R2_KEY_ID` and `R2_SECRET`. |
+| `connection to database not available` from `pg_dump` | The Supabase project is paused (free plan, about a week idle) | Restore the project in the Supabase dashboard and run the workflow again. The daily schedule keeps it awake afterwards. |
+
+GitHub emails the repository owner when a scheduled run fails; do not ignore
+that mail, because on the free plan this backup is the only copy.
 
 ## Restore
 

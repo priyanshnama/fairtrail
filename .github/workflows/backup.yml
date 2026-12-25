@@ -1,11 +1,14 @@
-name: Weekly backup
+name: Daily backup
 
 # Dumps the Supabase database and copies receipt photos to Cloudflare R2.
 # See docs/backup.md. All values come from repository secrets (Settings >
 # Secrets and variables > Actions). Nothing secret is stored in this repo.
 on:
   schedule:
-    - cron: "17 3 * * 0" # Sundays 03:17 UTC
+    # Daily 03:17 UTC. Daily rather than weekly for two reasons: a day of lost
+    # entries is the most a restore should cost, and a free Supabase project
+    # pauses after about a week without activity, which a weekly job can miss.
+    - cron: "17 3 * * *"
   workflow_dispatch: {}
 
 permissions:
