@@ -53,7 +53,7 @@ Google sign-in on Android checks the signing certificate. The Android OAuth clie
 
   Copy the `SHA1:` line.
 - Play App Signing key (what users who install from Play actually get): after the first upload, open Play Console > your app > Test and release > App integrity > App signing, and copy the SHA-1 under "App signing key certificate".
-- Add both SHA-1 values to the Android OAuth client (package `app.ganax.fairtrail`) in Google Cloud Console > APIs and Services > Credentials. Also publish the OAuth consent screen (not left in Testing) so real users can sign in.
+- Add both SHA-1 values to the Android OAuth client (package `app.priyanshnama.fairtrail`) in Google Cloud Console > APIs and Services > Credentials. Also publish the OAuth consent screen (not left in Testing) so real users can sign in.
 - The debug key's SHA-1 stays on the client for development.
 
 ## 5. Pre-release checklist
@@ -61,15 +61,17 @@ Google sign-in on Android checks the signing certificate. The Android OAuth clie
 - [ ] `android/key.properties` exists, build log shows no debug-signing warning.
 - [ ] `versionCode` is higher than the last upload.
 - [ ] Release APK tested on a device: Google sign-in, create family, add expense with receipt photo, approve/dispute, notifications prompt, paywall, 7-day trial, signed export (open its link and check it on /verify), restore purchases.
-- [ ] Play App Signing SHA-1 added to the Android OAuth client; consent screen published.
+- [ ] Android OAuth client exists for the package `app.priyanshnama.fairtrail` (the package was renamed from `app.ganax.fairtrail` on 2026-12-26, so the old client no longer matches) with the debug, upload and Play App Signing SHA-1 values; consent screen published.
 - [ ] Play Console products `pro_monthly` and `pro_yearly` created and active (`export_single` removed or left inactive); licence tester account added.
 - [ ] Freemium backend set up (section 6 below).
 - [ ] Privacy policy and terms published at https://fairtrail.ganax.app/privacy and /terms with the reviewed text (landing pages currently hold DRAFT text), and the URLs entered in the Play listing.
-- [ ] Account deletion page (https://fairtrail.ganax.app/delete-account) finalised; URL entered in the Data safety form.
+- [ ] Account deletion: in-app flow tested on a device with a throwaway account (solo family erased; two-parent family kept for the other parent); contact address added to https://fairtrail.ganax.app/delete-account; URL entered in the Data safety form.
 - [ ] Data safety form and content rating completed.
-- [ ] Launcher icon and splash replaced with final artwork (current ones are placeholders; regenerate with `dart run flutter_launcher_icons` and `dart run flutter_native_splash:create`).
 - [ ] No copy anywhere claims the record is court-approved or admissible.
-- [ ] `google-services.json` is added locally only if push is wanted, and is never committed.
+- [ ] `google-services.json` (Firebase project `fairtrail-2026`, app `app.priyanshnama.fairtrail`) is in `app/android/app/` for the release build, so crash reports are sent, and is never committed. Without it the app builds and runs but reports nothing.
+- [ ] Crashlytics receives a test crash from a release build (Firebase console > Crashlytics).
+- [ ] Privacy policy and Data safety form list crash logs and device identifiers collected by Firebase Crashlytics.
+- [ ] Supabase project is on the Pro plan (no pausing, daily backups) before real users, and the daily backup workflow is green.
 
 ## 6. Freemium backend setup (owner only)
 

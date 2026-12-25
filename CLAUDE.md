@@ -6,14 +6,14 @@ Read before big changes: `docs/BRIEF.md` (idea), `docs/FEATURES.md` (scope), `do
 
 ## Repo layout
 
-- `app/` Flutter app (package `fairtrail`, org `app.ganax`)
+- `app/` Flutter app (package `fairtrail`, org `app.priyanshnama`)
 - `landing/` static landing page + Cloudflare Pages Functions (`functions/api/`), KV binding `FAIRTRAIL`
 - `supabase/migrations/` SQL schema, RLS, triggers
 - `docs/` brief, feature list, architecture
 
 ## Hard rules
 
-- **Append-only ledger.** Never add UPDATE or DELETE for expenses/events, in code, SQL or RLS. Fixes are new `expense_corrected` events. State is derived by folding events; never store balances.
+- **Append-only ledger.** Never add UPDATE or DELETE for expenses/events, in code, SQL or RLS. Fixes are new `expense_corrected` events. State is derived by folding events; never store balances. The single exception, approved by the owner on 2026-12-26: when the last parent in a family deletes their account, the server erases that whole family (`delete-account` Edge Function, service role only). Never widen it: no per-entry delete, nothing callable from the app.
 - **Server timestamps only.** Never trust client time for events.
 - **Supabase is locked** as the backend. Do not introduce Firebase as a database.
 - **Wording:** never claim "court-approved" or "admissible" in UI, PDF or copy until the lawyer confirms.
