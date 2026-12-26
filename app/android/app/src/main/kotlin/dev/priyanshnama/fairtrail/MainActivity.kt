@@ -1,4 +1,4 @@
-package app.priyanshnama.fairtrail
+package dev.priyanshnama.fairtrail
 
 import io.flutter.embedding.android.FlutterActivity
 

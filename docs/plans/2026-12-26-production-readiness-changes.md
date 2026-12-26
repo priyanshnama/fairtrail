@@ -19,7 +19,7 @@ Still open, and not code:
 
 - `google-services.json` is in `app/android/app/` on the build machine
   (gitignored; Firebase project `fairtrail-2026`, app
-  `app.priyanshnama.fairtrail`). A release APK built with it carries the
+  `dev.priyanshnama.fairtrail`). A release APK built with it carries the
   Firebase app id and the Crashlytics mapping id and starts on droidsim. No
   crash has been sent yet, so the Crashlytics dashboard is still empty.
 - The renamed package needs its own Android OAuth client in Google Cloud
@@ -232,7 +232,7 @@ beside Supabase, never as the database).
 - [x] Tests: the no-op reporter is used when Firebase is unavailable; the error
       hooks forward to the reporter.
 - **Owner steps (in the Firebase console).** Create or pick the Firebase
-  project, register the Android app `app.priyanshnama.fairtrail`, download
+  project, register the Android app `dev.priyanshnama.fairtrail`, download
   `google-services.json` into `app/android/app/` (never committed), and open
   Crashlytics once so it starts accepting reports. Verified by forcing one test
   crash from a release build.

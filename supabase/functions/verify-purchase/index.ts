@@ -1,13 +1,13 @@
 // A member sends the Play purchase token after buying Pro; we check it with
 // Google, then store the result for the family. Pro is granted only from this
 // verified record, never from what the app claims.
-// Secrets (set by hand): PLAY_SERVICE_ACCOUNT (JSON). Package: app.priyanshnama.fairtrail.
+// Secrets (set by hand): PLAY_SERVICE_ACCOUNT (JSON). Package: dev.priyanshnama.fairtrail.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { cors, isUuid, json } from '../_shared/http.ts';
 import { fetchSubscription, googleAccessToken } from '../_shared/google_auth.ts';
 import { mapSubscription, type PlaySubscription } from './play.ts';
 
-const PACKAGE = 'app.priyanshnama.fairtrail';
+const PACKAGE = 'dev.priyanshnama.fairtrail';
 const url = Deno.env.get('SUPABASE_URL')!;
 const admin = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
 

@@ -5,7 +5,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 import { fetchSubscription, googleAccessToken } from '../_shared/google_auth.ts';
 import { mapSubscription, type PlaySubscription } from '../verify-purchase/play.ts';
 
-const PACKAGE = 'app.priyanshnama.fairtrail';
+const PACKAGE = 'dev.priyanshnama.fairtrail';
 const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
 
 Deno.serve(async (req) => {
