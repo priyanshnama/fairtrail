@@ -29,6 +29,12 @@ void main() {
     expect(repo.googleCalls, 1);
   });
 
+  testWidgets('does not promise that everything is free', (tester) async {
+    await _pump(tester);
+    expect(find.textContaining('Free to start.'), findsOneWidget);
+    expect(find.textContaining('Free to use'), findsNothing);
+  });
+
   testWidgets('shows the error when sign-in fails', (tester) async {
     final repo = await _pump(tester);
     repo.failWith = const AuthFailure(

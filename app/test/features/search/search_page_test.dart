@@ -186,6 +186,12 @@ void main() {
   ) async {
     await _open(tester, allowed: false);
     expect(find.textContaining('part of Pro'), findsOneWidget);
+    // Logging is limited on the free plan now, so the copy must not say it is free.
+    expect(find.textContaining('Logging'), findsNothing);
+    expect(
+      find.textContaining('history, balance and approvals'),
+      findsOneWidget,
+    );
     expect(find.byType(TextField), findsNothing);
     await tester.tap(find.text('See Pro'));
     await tester.pumpAndSettle();

@@ -94,7 +94,7 @@ class _AuthPageState extends ConsumerState<AuthPage> {
                       GoogleSignInButton(busy: _busy, onPressed: _signIn),
                       const SizedBox(height: AppSpacing.md),
                       Text(
-                        'Free to use. We only use your Google account to sign '
+                        'Free to start. We only use your Google account to sign '
                         'you in, and we never post anything.',
                         textAlign: TextAlign.center,
                         style: AppText.caption.copyWith(color: p.muted),

@@ -13,6 +13,19 @@ class AuthFailure implements Exception {
   String toString() => message;
 }
 
+/// Whether [e] means the user closed Google's account picker themselves.
+///
+/// Google also answers "canceled" for failures that are not the user's doing,
+/// such as "[16] Account reauth failed" when the app's sign-in client is not
+/// set up for this build. Those must show an error: treated as a cancel, the
+/// user taps the button and nothing at all happens.
+bool isUserCancel(GoogleSignInException e) {
+  if (e.code != GoogleSignInExceptionCode.canceled) return false;
+  final description = (e.description ?? '').toLowerCase();
+  const notTheUser = ['reauth', '[16]', '[28444]', 'developer console'];
+  return !notTheUser.any(description.contains);
+}
+
 abstract class AuthRepository {
   /// Emits the signed-in user's id (or null), starting with the current value.
   Stream<String?> userIdChanges();
@@ -62,7 +75,7 @@ class SupabaseAuthRepository implements AuthRepository {
         idToken: idToken,
       );
     } on GoogleSignInException catch (e) {
-      if (e.code == GoogleSignInExceptionCode.canceled) return;
+      if (isUserCancel(e)) return;
       throw const AuthFailure('Google sign-in failed. Please try again.');
     } on AuthException catch (e) {
       throw AuthFailure(e.message);

@@ -263,7 +263,23 @@ void main() {
       expect(plans.trialStarts, 1);
       expect(find.text('Start 7-day free trial'), findsNothing);
       expect(find.textContaining('free trial is active'), findsOneWidget);
+      // A written month: "2/1/2027" reads as two different dates.
+      expect(
+        find.textContaining(RegExp(r'until \d{1,2} [A-Z][a-z]+ \d{4}')),
+        findsOneWidget,
+      );
     });
+
+    testWidgets(
+      'the badge at the top is a small square, not a full-width bar',
+      (t) async {
+        await pump(t);
+        expect(
+          t.getSize(find.byKey(const Key('pro-badge'))),
+          const Size(56, 56),
+        );
+      },
+    );
 
     testWidgets('a family that used its trial is not offered another', (
       t,

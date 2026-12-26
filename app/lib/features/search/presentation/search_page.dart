@@ -97,8 +97,8 @@ class _SearchPageState extends ConsumerState<SearchPage> {
         mainAxisSize: MainAxisSize.min,
         children: [
           const Text(
-            'Searching your full history is part of Pro. Logging, receipts, '
-            'balance and approvals stay free.',
+            'Searching your full history is part of Pro. Your history, balance '
+            'and approvals stay free.',
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: AppSpacing.md),

@@ -83,6 +83,15 @@ void main() {
     expect(fam.addedChildren, ['Ben']);
   });
 
+  testWidgets('no Notifications row while push is not available', (
+    tester,
+  ) async {
+    // Push is switched off for now; a row that does nothing only confuses.
+    await _pump(tester, proPlan);
+    expect(find.text('Notifications'), findsNothing);
+    expect(find.text('Fairtrail Pro'), findsOneWidget);
+  });
+
   testWidgets('the Pro row shows the plan', (tester) async {
     await _pump(tester, proPlan);
     expect(find.text('Fairtrail Pro'), findsOneWidget);

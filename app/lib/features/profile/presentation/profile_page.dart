@@ -68,27 +68,32 @@ class ProfilePage extends ConsumerWidget {
           _Card(
             child: Column(
               children: [
-                _Row(
-                  icon: Icons.notifications_outlined,
-                  title: 'Notifications',
-                  trailing: switch (push) {
-                    NotificationsStatus.on => 'On',
-                    NotificationsStatus.denied => 'Blocked in system settings',
-                    NotificationsStatus.off => 'Turn on',
-                    _ => null,
-                  },
-                  onTap: push == NotificationsStatus.off
-                      ? () async {
-                          final notifications = ref.read(
-                            notificationsControllerProvider.notifier,
-                          );
-                          if (await confirmTurnOnNotifications(context)) {
-                            await notifications.enable();
+                // Hidden while push is unavailable (it is switched off for
+                // now): a row that does nothing only confuses.
+                if (push != NotificationsStatus.unavailable) ...[
+                  _Row(
+                    icon: Icons.notifications_outlined,
+                    title: 'Notifications',
+                    trailing: switch (push) {
+                      NotificationsStatus.on => 'On',
+                      NotificationsStatus.denied =>
+                        'Blocked in system settings',
+                      NotificationsStatus.off => 'Turn on',
+                      _ => null,
+                    },
+                    onTap: push == NotificationsStatus.off
+                        ? () async {
+                            final notifications = ref.read(
+                              notificationsControllerProvider.notifier,
+                            );
+                            if (await confirmTurnOnNotifications(context)) {
+                              await notifications.enable();
+                            }
                           }
-                        }
-                      : null,
-                ),
-                Divider(height: 1, color: p.hairlineSoft),
+                        : null,
+                  ),
+                  Divider(height: 1, color: p.hairlineSoft),
+                ],
                 _Row(
                   icon: Icons.workspace_premium_outlined,
                   title: 'Fairtrail Pro',

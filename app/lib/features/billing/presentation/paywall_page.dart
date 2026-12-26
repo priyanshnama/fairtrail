@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/design_system/atoms/pill_button.dart';
@@ -86,14 +87,19 @@ class _PaywallPageState extends ConsumerState<PaywallPage> {
                     ),
                   ),
                   const SizedBox(height: AppSpacing.md),
-                  Container(
-                    width: 56,
-                    height: 56,
-                    decoration: BoxDecoration(
-                      color: p.accent,
-                      borderRadius: BorderRadius.circular(18),
+                  // Aligned so the list does not stretch it to full width.
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: Container(
+                      key: const Key('pro-badge'),
+                      width: 56,
+                      height: 56,
+                      decoration: BoxDecoration(
+                        color: p.accent,
+                        borderRadius: BorderRadius.circular(18),
+                      ),
+                      child: Icon(Icons.verified_outlined, color: p.onAccent),
                     ),
-                    child: Icon(Icons.verified_outlined, color: p.onAccent),
                   ),
                   const SizedBox(height: AppSpacing.md),
                   Text(
@@ -243,10 +249,9 @@ class _PaywallPageState extends ConsumerState<PaywallPage> {
     );
   }
 
-  static String _date(DateTime d) {
-    final l = d.toLocal();
-    return '${l.day}/${l.month}/${l.year}';
-  }
+  /// "2 January 2027": a written month, because 2/1/2027 is 2 January to some
+  /// readers and 1 February to others.
+  static String _date(DateTime d) => DateFormat('d MMMM y').format(d.toLocal());
 }
 
 class _Note extends StatelessWidget {
