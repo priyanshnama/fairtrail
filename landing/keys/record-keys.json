@@ -1,4 +1,10 @@
 {
-  "note": "Public keys that Fairtrail signs record certificates with, by key id. Add the public key printed by supabase/scripts/gen_record_key.ts here before the first export. Keys are never removed, so old certificates keep verifying.",
-  "keys": {}
+  "note": "Public keys that Fairtrail signs record certificates with, by key id. Keys are never removed, so old certificates keep verifying.",
+  "keys": {
+    "k1": {
+      "kty": "OKP",
+      "crv": "Ed25519",
+      "x": "uB08lxveeDtkN3jq7LWlatgERR9rziHjSXqiCosNWVk"
+    }
+  }
 }
