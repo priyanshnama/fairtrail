@@ -83,20 +83,28 @@ class _DeleteAccountPageState extends ConsumerState<DeleteAccountPage> {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
-    final family = ref.watch(familyProvider).value;
+    final familyState = ref.watch(familyProvider);
+    final family = familyState.value;
 
     final Widget body;
     if (_deleted) {
       body = const _Deleted();
-    } else if (family == null) {
+    } else if (familyState.isLoading && !familyState.hasValue) {
       body = const Center(child: CircularProgressIndicator());
     } else {
-      final solo = family.isSolo;
+      // No family at all (signed in, never set one up or joined) is a valid
+      // state: there is just less to erase.
+      final none = family == null;
+      final solo = family?.isSolo ?? false;
       body = ListView(
         padding: const EdgeInsets.all(AppSpacing.gutter),
         children: [
           Text(
-            solo
+            none
+                ? 'Deleting your account erases your sign-in and profile. '
+                      'You have not set up or joined a family, so there is '
+                      'nothing else to erase. This cannot be undone.'
+                : solo
                 ? 'You are the only parent in this family, so deleting your '
                       'account erases the whole family for good. This cannot '
                       'be undone.'
@@ -108,7 +116,9 @@ class _DeleteAccountPageState extends ConsumerState<DeleteAccountPage> {
           _Section(
             title: 'What is erased',
             titleColor: p.danger,
-            lines: solo
+            lines: none
+                ? const ['Your sign-in and profile.']
+                : solo
                 ? const [
                     'Your sign-in and profile.',
                     'Every expense entry.',
@@ -123,7 +133,7 @@ class _DeleteAccountPageState extends ConsumerState<DeleteAccountPage> {
           _Section(
             title: 'What is kept',
             lines: [
-              if (!solo) ...const [
+              if (!none && !solo) ...const [
                 'The shared expense record stays for the other parent.',
                 'Your entries remain in it, without your name or account.',
               ],

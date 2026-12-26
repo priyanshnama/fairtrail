@@ -50,6 +50,13 @@ void main() {
     expect(go(signedOut, noFamily, AppRoutes.join), AppRoutes.auth);
   });
 
+  test('a signed-in user without a family can reach Delete account', () {
+    // Otherwise someone who signs in and never sets up a family has no way to
+    // delete their account from inside the app.
+    expect(go(signedIn, noFamily, AppRoutes.deleteAccount), isNull);
+    expect(go(signedOut, noFamily, AppRoutes.deleteAccount), AppRoutes.auth);
+  });
+
   test('a user with a family is sent home from the join screen', () {
     expect(go(signedIn, hasFamily, AppRoutes.join), AppRoutes.home);
   });

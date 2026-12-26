@@ -45,7 +45,7 @@ class _Harness {
 
 Future<_Harness> _pump(
   WidgetTester tester, {
-  Family family = _solo,
+  Family? family = _solo,
   AuthRepository? auth,
 }) async {
   tester.view.physicalSize = const Size(800, 2400);
@@ -219,4 +219,23 @@ void main() {
       expect(text, isNot(contains('admissible')));
     });
   }
+
+  testWidgets('someone with no family can still delete their account', (
+    tester,
+  ) async {
+    final h = await _pump(tester, family: null);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(
+      find.textContaining('not set up or joined a family'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('Every expense entry'), findsNothing);
+
+    await tester.enterText(find.byKey(_field), 'DELETE');
+    await tester.pump();
+    await tester.tap(find.widgetWithText(PillButton, 'Delete my account'));
+    await tester.pumpAndSettle();
+    expect(h.account.deleteCalls, 1);
+    expect(h.signedInAs, isNull);
+  });
 }

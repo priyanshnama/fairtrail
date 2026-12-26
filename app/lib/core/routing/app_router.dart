@@ -72,6 +72,8 @@ String? redirectFor({
   if (family.value == null) {
     // The invited parent joins instead of setting up a family of their own.
     if (location == AppRoutes.join) return null;
+    // Deleting the account must be possible before any family exists.
+    if (location == AppRoutes.deleteAccount) return null;
     return goto(AppRoutes.familySetup);
   }
 

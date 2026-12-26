@@ -22,4 +22,12 @@ class AppConfig {
     'GOOGLE_WEB_CLIENT_ID',
     defaultValue: '770072614009-8bl5lcdmbqlpoqk7f1i46csr2s3utkoh.apps.googleusercontent.com',
   );
+
+  /// Push notifications are built but not shipped: nothing sends them yet (the
+  /// `notify-outbox` function is not deployed and has no FCM credentials). Off
+  /// by default so the app never asks people to turn on notifications that
+  /// would not arrive. Turn on with `--dart-define=PUSH_ENABLED=true` once the
+  /// sending side is live. Reminders for recurring expenses are local to the
+  /// phone and do not depend on this.
+  static const pushEnabled = bool.fromEnvironment('PUSH_ENABLED');
 }

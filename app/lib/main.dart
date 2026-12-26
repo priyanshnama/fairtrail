@@ -32,7 +32,9 @@ Future<void> main() async {
     publishableKey: AppConfig.supabaseKey,
   );
   final prefs = await SharedPreferences.getInstance();
-  final push = await FcmPushService.tryCreate();
+  final PushService push = AppConfig.pushEnabled
+      ? await FcmPushService.tryCreate()
+      : const NoopPushService();
   runApp(
     ProviderScope(
       overrides: [

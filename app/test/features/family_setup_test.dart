@@ -1,28 +1,44 @@
 import 'package:fairtrail/core/design_system/atoms/pill_button.dart';
 import 'package:fairtrail/core/design_system/organisms/split_picker.dart';
 import 'package:fairtrail/core/design_system/tokens/app_theme.dart';
+import 'package:fairtrail/core/routing/app_router.dart';
+import 'package:fairtrail/features/auth/application/auth_providers.dart';
 import 'package:fairtrail/features/family/application/family_providers.dart';
 import 'package:fairtrail/features/family/presentation/family_setup_page.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../support/fakes.dart';
 
+late FakeAuthRepository auth;
+
 Future<FakeFamilyRepository> _pump(WidgetTester tester) async {
-  tester.view.physicalSize = const Size(800, 1600);
+  tester.view.physicalSize = const Size(800, 1800);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   final repo = FakeFamilyRepository();
+  auth = FakeAuthRepository(userId: 'user-1');
+  final router = GoRouter(
+    routes: [
+      GoRoute(path: '/', builder: (_, _) => const FamilySetupPage()),
+      GoRoute(
+        path: AppRoutes.deleteAccount,
+        builder: (_, _) => const Scaffold(body: Text('DELETE PAGE')),
+      ),
+    ],
+  );
   await tester.pumpWidget(
     ProviderScope(
-      overrides: [familyRepositoryProvider.overrideWithValue(repo)],
-      child: MaterialApp(
-        theme: AppTheme.light(),
-        home: const FamilySetupPage(),
-      ),
+      overrides: [
+        familyRepositoryProvider.overrideWithValue(repo),
+        authRepositoryProvider.overrideWithValue(auth),
+      ],
+      child: MaterialApp.router(theme: AppTheme.light(), routerConfig: router),
     ),
   );
+  await tester.pump();
   return repo;
 }
 
@@ -35,6 +51,25 @@ void main() {
     expect(text, contains('your share of each expense by default'));
     expect(text, contains('change it on a single expense'));
     expect(text, contains('every change stays visible'));
+  });
+
+  testWidgets('someone who stops here can sign out', (tester) async {
+    await _pump(tester);
+    await tester.ensureVisible(find.text('Sign out'));
+    await tester.tap(find.text('Sign out'));
+    await tester.pumpAndSettle();
+    // The fake's user id stream goes to null on sign-out.
+    expect(await auth.userIdChanges().first, isNull);
+  });
+
+  testWidgets('someone who stops here can reach Delete account', (
+    tester,
+  ) async {
+    await _pump(tester);
+    await tester.ensureVisible(find.text('Delete account'));
+    await tester.tap(find.text('Delete account'));
+    await tester.pumpAndSettle();
+    expect(find.text('DELETE PAGE'), findsOneWidget);
   });
 
   testWidgets('needs at least one named child', (tester) async {

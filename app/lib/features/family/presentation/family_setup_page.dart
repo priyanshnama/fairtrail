@@ -10,6 +10,7 @@ import '../../../core/design_system/organisms/split_picker.dart';
 import '../../../core/design_system/tokens/app_tokens.dart';
 import '../../../core/design_system/tokens/app_typography.dart';
 import '../../../core/routing/app_router.dart';
+import '../../auth/application/auth_providers.dart';
 import '../application/family_providers.dart';
 
 /// First-run screen: name the children and set the agreed split.
@@ -130,6 +131,34 @@ class _FamilySetupPageState extends ConsumerState<FamilySetupPage> {
                                 : () => context.go(AppRoutes.join),
                             child: const Text('The other parent invited me'),
                           ),
+                        ),
+                        // A way out for someone who signed in and stops here:
+                        // without it they could neither leave nor delete
+                        // their account from inside the app.
+                        Wrap(
+                          alignment: WrapAlignment.center,
+                          children: [
+                            TextButton(
+                              style: TextButton.styleFrom(
+                                foregroundColor: p.muted,
+                              ),
+                              onPressed: _busy
+                                  ? null
+                                  : () => ref
+                                        .read(authRepositoryProvider)
+                                        .signOut(),
+                              child: const Text('Sign out'),
+                            ),
+                            TextButton(
+                              style: TextButton.styleFrom(
+                                foregroundColor: p.muted,
+                              ),
+                              onPressed: _busy
+                                  ? null
+                                  : () => context.push(AppRoutes.deleteAccount),
+                              child: const Text('Delete account'),
+                            ),
+                          ],
                         ),
                       ],
                     ),
