@@ -17,7 +17,7 @@ if (hasReleaseKey) {
 }
 
 android {
-    namespace = "app.priyanshnama.fairtrail"
+    namespace = "dev.priyanshnama.fairtrail"
     compileSdk = maxOf(flutter.compileSdkVersion, 37) // flutter_local_notifications needs 37
     ndkVersion = flutter.ndkVersion
 
@@ -29,7 +29,7 @@ android {
 
     defaultConfig {
         // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "app.priyanshnama.fairtrail"
+        applicationId = "dev.priyanshnama.fairtrail"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion
@@ -40,6 +40,26 @@ android {
         // flag during build.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+    }
+
+    // Two flavours of the same app (see docs/environments.md):
+    //   dev  -> package dev.priyanshnama.fairtrail.dev, named "Fairtrail Dev",
+    //           talks to the dev backend. Installs next to the real app.
+    //   prod -> package dev.priyanshnama.fairtrail, named "Fairtrail", talks to
+    //           the prod backend. This is the one that goes to Google Play.
+    // The app reads its flavour (FLUTTER_APP_FLAVOR) to pick the backend, so the
+    // package and the backend can never disagree.
+    flavorDimensions += "env"
+    productFlavors {
+        create("dev") {
+            dimension = "env"
+            applicationIdSuffix = ".dev"
+            manifestPlaceholders["appName"] = "Fairtrail Dev"
+        }
+        create("prod") {
+            dimension = "env"
+            manifestPlaceholders["appName"] = "Fairtrail"
+        }
     }
 
     signingConfigs {

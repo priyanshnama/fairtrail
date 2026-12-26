@@ -2,11 +2,11 @@
 
 Shared expense ledger for separated co-parents: log child expenses, attach receipts, split by agreed percentage, keep a record neither parent can secretly change. Android first.
 
-Read before big changes: `docs/BRIEF.md` (idea), `docs/FEATURES.md` (scope), `docs/ARCHITECTURE.md` (locked decisions).
+Read before big changes: `docs/BRIEF.md` (idea), `docs/FEATURES.md` (scope), `docs/ARCHITECTURE.md` (locked decisions), `docs/environments.md` (dev and prod backends).
 
 ## Repo layout
 
-- `app/` Flutter app (package `fairtrail`, org `app.priyanshnama`)
+- `app/` Flutter app (package `fairtrail`, org `dev.priyanshnama`)
 - `landing/` static landing page + Cloudflare Pages Functions (`functions/api/`), KV binding `FAIRTRAIL`
 - `supabase/migrations/` SQL schema, RLS, triggers
 - `docs/` brief, feature list, architecture
@@ -18,6 +18,7 @@ Read before big changes: `docs/BRIEF.md` (idea), `docs/FEATURES.md` (scope), `do
 - **Supabase is locked** as the backend. Do not introduce Firebase as a database.
 - **Wording:** never claim "court-approved" or "admissible" in UI, PDF or copy until the lawyer confirms.
 - **Free tier:** reading history and the balance, and approve / dispute / mark-paid, are always free, and the invited parent is never required to pay. A free family gets 5 receipt photos per UTC calendar month and one child; at the limit new expenses are blocked for both parents (hard block). Pro (Play subscription, $3.99/mo or $29.99/yr, bought by either parent, covers the family) or the once-per-family 7-day trial lifts it and unlocks the signed record, search, new recurring reminders and custom categories. Limits are enforced in database triggers; plan state is server-side (`family_plan` RPC). Never describe the signed record as court-approved or admissible: it is tamper-evident and independently verifiable. Details in `docs/plans/2026-12-11-2307-feat-freemium-signed-record-plan.md`.
+- **Two backends, dev and prod** (`docs/environments.md`). The app has two flavours: `dev` (the default; package `dev.priyanshnama.fairtrail.dev`, dev backend) and `prod` (`--flavor prod`; package `dev.priyanshnama.fairtrail`, prod backend, the one for Google Play). `flutter run`, flavourless builds and tests are dev. The repo is linked to prod, so a bare `supabase ... --remote` is prod: name dev by its ref (`--remote=jacairgvuaoinavczodb`). Every backend change goes local tests, then dev, then prod. Never create test users, run experiments or hand-edit data on prod.
 - The app must work solo (other parent never joins).
 - V1 is online-only. Don't build offline sync. Respect the "Cut from V1" list in `docs/FEATURES.md`.
 
@@ -36,7 +37,8 @@ Read before big changes: `docs/BRIEF.md` (idea), `docs/FEATURES.md` (scope), `do
 cd app && flutter pub get
 cd app && flutter analyze
 cd app && flutter test
-cd app && flutter run
+cd app && flutter run                                  # dev app, dev backend
+cd app && flutter build apk --release --flavor prod    # the real app, prod backend
 ```
 
 Database migrations + ledger integrity tests (throwaway local Postgres, no Docker needed):

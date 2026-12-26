@@ -31,11 +31,11 @@ storeFile=/Users/<you>/keys/fairtrail-upload.jks
 
 ```bash
 cd app
-flutter build appbundle --release   # upload this .aab to Play
-flutter build apk --release         # optional, for installing on a device
+flutter build appbundle --release --flavor prod   # upload this .aab to Play
+flutter build apk --release --flavor prod         # optional, for installing on a device
 ```
 
-Output: `app/build/app/outputs/bundle/release/app-release.aab`.
+Output: `app/build/app/outputs/bundle/prodRelease/app-prod-release.aab`. Always pass `--flavor prod`: without it you get the dev app (see `docs/environments.md`).
 
 Version: set `version: 1.0.0+1` in `app/pubspec.yaml`. The part before `+` is `versionName`, the number after is `versionCode`. Every upload to Play needs a higher `versionCode` than the last one.
 
@@ -53,7 +53,7 @@ Google sign-in on Android checks the signing certificate. The Android OAuth clie
 
   Copy the `SHA1:` line.
 - Play App Signing key (what users who install from Play actually get): after the first upload, open Play Console > your app > Test and release > App integrity > App signing, and copy the SHA-1 under "App signing key certificate".
-- Add both SHA-1 values to the Android OAuth client (package `app.priyanshnama.fairtrail`) in Google Cloud Console > APIs and Services > Credentials. Also publish the OAuth consent screen (not left in Testing) so real users can sign in.
+- Add both SHA-1 values to the Android OAuth client (package `dev.priyanshnama.fairtrail`) in Google Cloud Console > APIs and Services > Credentials. Also publish the OAuth consent screen (not left in Testing) so real users can sign in.
 - The debug key's SHA-1 stays on the client for development.
 
 ## 5. Pre-release checklist
@@ -61,14 +61,14 @@ Google sign-in on Android checks the signing certificate. The Android OAuth clie
 - [ ] `android/key.properties` exists, build log shows no debug-signing warning.
 - [ ] `versionCode` is higher than the last upload.
 - [ ] Release APK tested on a device: Google sign-in, create family, add expense with receipt photo, approve/dispute, notifications prompt, paywall, 7-day trial, signed export (open its link and check it on /verify), restore purchases.
-- [ ] Android OAuth clients exist for the package `app.priyanshnama.fairtrail`. Done for this Mac's debug key (client "Fairtrail Android (debug, app.priyanshnama)", 2026-12-26). Still needed: one client each for the upload key and the Play App Signing key. The consent screen is still in Testing mode, so only listed test users can sign in: publish it before real users.
+- [ ] Android sign-in clients exist for the prod package `dev.priyanshnama.fairtrail`. Done for this Mac's debug key ("Fairtrail prod Android (debug key)", 2026-12-26). Still needed: one each for the upload key and the Play App Signing key. The consent screen is still in Testing mode, so only listed test users can sign in: publish it before real users.
 - [ ] Play Console products `pro_monthly` and `pro_yearly` created and active (`export_single` removed or left inactive); licence tester account added.
 - [ ] Freemium backend set up (section 6 below).
 - [ ] Privacy policy and terms published at https://fairtrail.ganax.app/privacy and /terms with the reviewed text (landing pages currently hold DRAFT text), and the URLs entered in the Play listing.
 - [ ] Account deletion: in-app flow tested on a device with a throwaway account (solo family erased; two-parent family kept for the other parent); contact address added to https://fairtrail.ganax.app/delete-account; URL entered in the Data safety form.
 - [ ] Data safety form and content rating completed.
 - [ ] No copy anywhere claims the record is court-approved or admissible.
-- [ ] `google-services.json` (Firebase project `fairtrail-2026`, app `app.priyanshnama.fairtrail`) is in `app/android/app/` for the release build, so crash reports are sent, and is never committed. Without it the app builds and runs but reports nothing.
+- [ ] `google-services.json` (Firebase project `fairtrail-2026`, app `dev.priyanshnama.fairtrail`) is in `app/android/app/` for the release build, so crash reports are sent, and is never committed. Without it the app builds and runs but reports nothing.
 - [ ] Crashlytics receives a test crash from a release build (Firebase console > Crashlytics).
 - [ ] Privacy policy and Data safety form list crash logs and device identifiers collected by Firebase Crashlytics.
 - [ ] Supabase project is on the Pro plan (no pausing, daily backups) before real users, and the daily backup workflow is green.

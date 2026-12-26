@@ -64,6 +64,15 @@ class FairtrailApp extends ConsumerWidget {
       theme: AppTheme.light(),
       themeMode: ThemeMode.light,
       routerConfig: ref.watch(routerProvider),
+      // A corner ribbon on every screen of a build that talks to the dev
+      // backend, so test data is never mistaken for the real thing.
+      builder: (context, child) => AppConfig.isProd
+          ? child!
+          : Banner(
+              message: 'DEV',
+              location: BannerLocation.topStart,
+              child: child!,
+            ),
     );
   }
 }
