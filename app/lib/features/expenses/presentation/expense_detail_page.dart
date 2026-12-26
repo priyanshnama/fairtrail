@@ -94,6 +94,31 @@ class _Body extends ConsumerStatefulWidget {
 class _BodyState extends ConsumerState<_Body> {
   bool _busy = false;
   String? _error;
+  final _scroll = ScrollController();
+
+  @override
+  void didUpdateWidget(_Body oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // A new entry lands at the bottom of the history, which the buttons (and
+    // the first-time tip) can push below the fold. Bring it into view so the
+    // person sees what they just did.
+    if (widget.expense.events.length > oldWidget.expense.events.length) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || !_scroll.hasClients) return;
+        _scroll.animateTo(
+          _scroll.position.maxScrollExtent,
+          duration: const Duration(milliseconds: 250),
+          curve: Curves.easeOut,
+        );
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
 
   Expense get expense => widget.expense;
   Family get family => widget.family;
@@ -174,6 +199,7 @@ class _BodyState extends ConsumerState<_Body> {
       children: [
         Expanded(
           child: ListView(
+            controller: _scroll,
             padding: const EdgeInsets.fromLTRB(
               AppSpacing.gutter,
               AppSpacing.sm,

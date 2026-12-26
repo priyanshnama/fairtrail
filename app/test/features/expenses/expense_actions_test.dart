@@ -1,4 +1,5 @@
 import 'package:fairtrail/core/design_system/atoms/pill_button.dart';
+import 'package:fairtrail/core/design_system/organisms/expense_actions.dart';
 import 'package:fairtrail/domain/events/event_type.dart';
 import 'package:fairtrail/domain/events/expense_payload.dart';
 import 'package:fairtrail/features/auth/application/auth_providers.dart';
@@ -14,8 +15,12 @@ import '../../support/fakes.dart';
 late FakeLedgerRepository ledger;
 
 /// Signed in as user-1; the expense was paid for by [payer].
-Future<void> _open(WidgetTester tester, {required String payer}) async {
-  tester.view.physicalSize = const Size(800, 2400);
+Future<void> _open(
+  WidgetTester tester, {
+  required String payer,
+  Size size = const Size(800, 2400),
+}) async {
+  tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
 
@@ -116,5 +121,27 @@ void main() {
     expect(find.text('Approve'), findsNothing);
     expect(find.text('Marked paid'), findsOneWidget); // trail entry
     expect(find.widgetWithText(PillButton, 'Mark paid'), findsNothing);
+  });
+
+  testWidgets('after disputing, the reason just given is in view on a small '
+      'screen', (tester) async {
+    // Seen on a real phone: the tip and buttons take the bottom of the screen,
+    // so the entry just added sat below the fold with nothing to show it.
+    await _open(tester, payer: 'other');
+    // Open on a roomy screen, then shrink to a small phone for the action.
+    tester.view.physicalSize = const Size(400, 700);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Dispute'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'Wrong amount');
+    await tester.pump();
+    await tester.tap(find.widgetWithText(FilledButton, 'Send dispute'));
+    await tester.pumpAndSettle();
+
+    final reason = find.text('Wrong amount');
+    expect(reason, findsOneWidget);
+    final actionsTop = tester.getTopLeft(find.byType(ExpenseActions)).dy;
+    expect(tester.getBottomLeft(reason).dy, lessThanOrEqualTo(actionsTop));
+    expect(tester.getTopLeft(reason).dy, greaterThan(0));
   });
 }
