@@ -61,7 +61,7 @@ Google sign-in on Android checks the signing certificate. The Android OAuth clie
 - [ ] `android/key.properties` exists, build log shows no debug-signing warning.
 - [ ] `versionCode` is higher than the last upload.
 - [ ] Release APK tested on a device: Google sign-in, create family, add expense with receipt photo, approve/dispute, notifications prompt, paywall, 7-day trial, signed export (open its link and check it on /verify), restore purchases.
-- [ ] Android OAuth client exists for the package `app.priyanshnama.fairtrail` (the package was renamed from `app.ganax.fairtrail` on 2026-12-26, so the old client no longer matches) with the debug, upload and Play App Signing SHA-1 values; consent screen published.
+- [ ] Android OAuth clients exist for the package `app.priyanshnama.fairtrail`. Done for this Mac's debug key (client "Fairtrail Android (debug, app.priyanshnama)", 2026-12-26). Still needed: one client each for the upload key and the Play App Signing key. The consent screen is still in Testing mode, so only listed test users can sign in: publish it before real users.
 - [ ] Play Console products `pro_monthly` and `pro_yearly` created and active (`export_single` removed or left inactive); licence tester account added.
 - [ ] Freemium backend set up (section 6 below).
 - [ ] Privacy policy and terms published at https://fairtrail.ganax.app/privacy and /terms with the reviewed text (landing pages currently hold DRAFT text), and the URLs entered in the Play listing.
@@ -77,9 +77,14 @@ Google sign-in on Android checks the signing certificate. The Android OAuth clie
 
 These need secrets and consoles, so they are done by hand. Never commit any of them.
 
-1. **Signing key.** `deno run supabase/scripts/gen_record_key.ts k1`. Store the private JWK in a password manager (losing it means old certificates can no longer be re-checked against a key you hold; leaking it lets anyone forge records). Then:
-   `supabase secrets set RECORD_SIGNING_KEY='<private jwk json>' RECORD_KEY_ID=k1`
-   and add the printed public entry to `landing/keys/record-keys.json` and push (Cloudflare Pages deploys it). Never remove a key from that file.
+1. **Signing key.** Done on 2026-12-26: key `k1` signs records. Its private half
+   exists only in the Supabase function secrets (`RECORD_SIGNING_KEY`,
+   `RECORD_KEY_ID`); it was generated straight into them and there is no other
+   copy. Its public half is in `landing/keys/record-keys.json`. If the secret is
+   ever lost or leaked, generate a new key with
+   `deno run supabase/scripts/gen_record_key.ts k2`, set the two secrets, and
+   add the new public entry to that file. Never remove an old entry: records
+   signed with it must keep verifying.
 2. **Play service account.** In Google Cloud create a service account, grant it access in Play Console > Users and permissions (view financial data / manage orders), download its JSON key and run
    `supabase secrets set PLAY_SERVICE_ACCOUNT='<json>' WEBHOOK_SECRET='<random>'`.
 3. **Deploy** the migrations (`20261211000008`, `20261211000009`) and functions: `supabase functions deploy verify-purchase refresh-entitlements issue-record` and `supabase functions deploy verify-record --no-verify-jwt`.
