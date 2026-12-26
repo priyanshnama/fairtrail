@@ -379,12 +379,15 @@ class FakeCertificateRepository implements CertificateRepository {
       failOnce = null;
       throw e;
     }
-    final head = ledger.events.last;
+    // The real server certifies the highest sequence number, whatever order
+    // the caller happened to hold its events in.
+    final ordered = [...ledger.events]..sort((a, b) => a.seq.compareTo(b.seq));
+    final head = ordered.last;
     return RecordCertificate(
       id: '6f1f0d2e-6b7c-4a0e-9d57-0c2a8f6f1c11',
       headSeq: head.seq,
       headHash: head.hash,
-      periodStart: ledger.events.first.createdAt,
+      periodStart: ordered.first.createdAt,
       periodEnd: head.createdAt,
       issuedAt: DateTime.utc(2026, 12, 11, 9),
       keyId: 'k1',

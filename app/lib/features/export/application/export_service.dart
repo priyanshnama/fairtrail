@@ -30,7 +30,10 @@ class ExportService {
   /// certificate always covers exactly the events listed.
   Future<Uint8List> build(Family family) async {
     for (var attempt = 0; ; attempt++) {
-      final events = await ledger.fetchEvents(family.id);
+      // Oldest first, whatever order the repository returned: the head is the
+      // highest sequence number, and the appendix must list entries 1..n.
+      final events = (await ledger.fetchEvents(family.id)).toList()
+        ..sort((a, b) => a.seq.compareTo(b.seq));
       if (events.isEmpty) throw StateError('nothing to export');
       final verification = verifyChain(events);
       if (!verification.isValid) throw StateError('ledger chain is broken');

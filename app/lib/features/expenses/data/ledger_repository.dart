@@ -47,7 +47,8 @@ class SupabaseLedgerRepository implements LedgerRepository {
         .from('events')
         .select()
         .eq('family_id', familyId)
-        .order('seq');
+        // Oldest first. The client library's default is newest first.
+        .order('seq', ascending: true);
     return [for (final r in rows) _fromRow(r)];
   }
 

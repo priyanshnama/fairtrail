@@ -57,6 +57,8 @@ export async function issueRecord(
   if (!head) return reply(404, { error: 'no_events' });
   // Only the current head is certified, so a truncated record cannot be signed.
   if (head.seq !== headSeq) {
+    // Sequence numbers only: enough to see which side is behind.
+    console.warn(`issue-record stale head: asked ${JSON.stringify(headSeq)}, current ${JSON.stringify(head.seq)}`);
     return reply(409, { error: 'stale_head', current_head_seq: head.seq });
   }
 

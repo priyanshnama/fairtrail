@@ -45,6 +45,21 @@ void main() {
   );
 
   test(
+    'the head is the newest entry even when rows arrive newest-first',
+    () async {
+      // The Supabase client returns rows newest-first unless told otherwise.
+      // Found on a real phone: the app asked to certify entry 1 of 3.
+      final newestFirst = chainedEvents('fam-1', count: 3).reversed.toList();
+      ledger.events
+        ..clear()
+        ..addAll(newestFirst);
+      final bytes = await service.build(_family);
+      expect(certs.requested, [3]);
+      expect(String.fromCharCodes(bytes.take(5)), '%PDF-');
+    },
+  );
+
+  test(
     'if the ledger moved on, reads again once and certifies the new head',
     () async {
       certs.failOnce = const StaleHeadException(3);
